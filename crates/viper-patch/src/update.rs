@@ -46,13 +46,13 @@ use crate::signed::{self, sha256_hex, FileEntry, MAX_DOC, PLATFORM};
 use crate::store;
 
 /// Where the newest release's files are published (GitLab).
-pub const RELEASES_URL: &str = "https://gitlab.com/viper-mods-group/viper/-/releases/permalink/latest/downloads";
+pub const RELEASES_URL: &str = "https://gitlab.com/viper-mods-group/viper-mod-manager/-/releases/permalink/latest/downloads";
 /// Redundant mirror for signed update manifests & beta binaries (viper-mods.com).
 pub const SITE_RELEASES_URL: &str = "https://viper-mods.com/releases/latest";
 /// Redundant mirror of the GitLab releases (Codeberg).
-pub const CODEBERG_RELEASES_URL: &str = "https://codeberg.org/viper-community/viper/releases/download/latest";
+pub const CODEBERG_RELEASES_URL: &str = "https://codeberg.org/viper-community/viper-mod-manager/releases/download/latest";
 /// Redundant mirror of the releases (GitHub).
-pub const GITHUB_RELEASES_URL: &str = "https://github.com/viper-community/viper/releases/latest/download";
+pub const GITHUB_RELEASES_URL: &str = "https://github.com/viper-community/viper-mod-manager/releases/latest/download";
 
 /// Downloads `url` and checks it; if that fails (for any reason: a mirror that lacks the file or
 /// can't be reached is just skipped, and every copy is checked the same), tries the same file of
@@ -101,7 +101,7 @@ pub const NO_UPDATE_ENV: &str = "VIPER_NO_UPDATE";
 pub const SELF_TEST_ARG: &str = "--self-test";
 /// Programs of a release that must pass the self-test before they are installed (besides the
 /// running one).
-const SELF_TESTED: &[&str] = &["viper.exe"];
+const SELF_TESTED: &[&str] = &["viper-mod-manager.exe", "viper.exe"];
 /// Largest single file of a release.
 const MAX_FILE: u64 = 512 << 20;
 const LOCK_FILE: &str = ".viper-update.lock";

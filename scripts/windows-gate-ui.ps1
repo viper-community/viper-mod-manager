@@ -28,14 +28,14 @@ try {
   $env:LOCALAPPDATA = "$Dir\lad"; $env:TEMP = "$Dir\tmp"; $env:TMP = "$Dir\tmp"
   New-Item -ItemType Directory -Force "$Dir\lad", "$Dir\tmp" | Out-Null
   @"
-`$p = Start-Process -FilePath '$Dir\viper.exe' -ArgumentList '--self-test-ui','30' -WorkingDirectory '$Dir' -Wait -PassThru -RedirectStandardOutput '$Dir\ui-out.txt' -RedirectStandardError '$Dir\ui-err.txt'
+`$p = Start-Process -FilePath '$Dir\viper-mod-manager.exe' -ArgumentList '--self-test-ui','30' -WorkingDirectory '$Dir' -Wait -PassThru -RedirectStandardOutput '$Dir\ui-out.txt' -RedirectStandardError '$Dir\ui-err.txt'
 exit `$p.ExitCode
 "@ | Set-Content -Encoding ascii "$Dir\ui-run.ps1"
   $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$Dir\ui-run.ps1`""
   $code = [GateDesk]::Run("vipergate" + $PID, $cmd, $Dir, 90000)
   # Whatever is still running from the gate folder (a launcher that never answered) goes.
   Get-CimInstance Win32_Process | ? { $_.ExecutablePath -like "$Dir\*" } | % { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-  if ($code -eq -999) { "timed out: viper.exe --self-test-ui did not finish in 90 s" | Add-Content "$Dir\ui-err.txt" }
+  if ($code -eq -999) { "timed out: viper-mod-manager.exe --self-test-ui did not finish in 90 s" | Add-Content "$Dir\ui-err.txt" }
   "$code" | Set-Content "$Dir\ui-code.txt"
 } catch {
   "error: $_" | Set-Content "$Dir\ui-err.txt"

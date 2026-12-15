@@ -147,9 +147,9 @@ pub fn release_file_urls(tag: &str, name: &str) -> Vec<String> {
     }
     vec![
         format!("https://viper-mods.com/releases/{tag}/{name}"),
-        format!("https://github.com/viper-community/viper/releases/download/{tag}/{name}"),
-        format!("https://gitlab.com/viper-mods-group/viper/-/releases/{tag}/downloads/{name}"),
-        format!("https://codeberg.org/viper-community/viper/releases/download/{tag}/{name}"),
+        format!("https://github.com/viper-community/viper-mod-manager/releases/download/{tag}/{name}"),
+        format!("https://gitlab.com/viper-mods-group/viper-mod-manager/-/releases/{tag}/downloads/{name}"),
+        format!("https://codeberg.org/viper-community/viper-mod-manager/releases/download/{tag}/{name}"),
     ]
 }
 

@@ -1,11 +1,17 @@
 [workspace]
 resolver = "2"
-members = ["crates/viper-layout", "crates/viper-loader", "crates/viper-rt", "crates/viper", "crates/viper-patch", "crates/viper-release", "crates/viper-play"]
-# Mods are cross-built for x86_64-pc-windows-msvc with their own settings (see build.sh).
-exclude = ["mods", "loader", "private/bundle", "private/mods"]
+members = ["crates/viper-patch", "crates/viper-release", "crates/viper-play"]
 
 [workspace.package]
-version = "0.3.11"
+version = "0.3.12"
 edition = "2021"
 license = "GPL-3.0-or-later"
-repository = "https://gitlab.com/viper-mods-group/viper"
+repository = "https://github.com/viper-community/viper-mod-manager"
+
+# Shared contract crates from the standalone VIper Framework repo (https://github.com/viper-community/viper).
+# Local sibling path is used before pushing; run `scripts/pin-framework.sh <tag-or-rev>` to switch
+# to git = "https://github.com/viper-community/viper" once the framework split is pushed.
+[workspace.dependencies]
+viper-layout = { git = "https://github.com/viper-community/viper", tag = "v0.3.12" }
+viper-loader = { git = "https://github.com/viper-community/viper", tag = "v0.3.12" }
+viper-rt = { git = "https://github.com/viper-community/viper", tag = "v0.3.12" }

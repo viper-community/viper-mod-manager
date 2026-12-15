@@ -6,6 +6,14 @@ Each release starts with a `> ` summary of at most 3 sentences: it is what the l
 update card shows (the publish script refuses a release without one). The bullets below
 it are the full details, shown under "Full changelog".
 
+## v0.3.12 - 2026-12-16
+> VIper Mod Manager now has its own repository (`viper-mod-manager.zip`), adds automatic `version.dll` proxy fallback when `xinput1_4.dll` is already used by another tool, and tightens the 700px sidebar layout.
+
+- **Separate Mod Manager & Framework repositories**: `viper-community/viper-mod-manager` hosts the desktop Mod Manager (`viper-mod-manager.exe` / `viper-mod-manager.zip`), in-game overlay, and Marketplace, while `viper-community/viper` hosts the standalone VIper Framework & `#![no_std]` Rust SDK (`viper-framework.zip`).
+- **`version.dll` proxy fallback**: when another tool (such as external VISE or x360ce) owns `xinput1_4.dll` beside a runtime without a `mods\` folder, VIper automatically installs its `version.dll` fallback proxy instead.
+- **Tightened 700px sidebar**: improved sidebar spacing so all footer controls remain visible at 700px window height.
+- **Seamless migration**: existing `viper.exe` installations update cleanly without losing mods, saves, or settings.
+
 ## v0.3.11 - 2026-12-15
 > VIper now lives inside the game: press `F10` (or your custom hotkey) in-game to open the full VIper overlay with live mod hot-reload, toggleable Reserved Keys, External Marketplace mods with runtime compatibility pills, and automatic attachment to any supported runtime.
 

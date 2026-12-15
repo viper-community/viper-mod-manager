@@ -29,7 +29,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 GH=${GH:-gh}
-REPO=${VIPER_REPO:-viper-community/viper}
+REPO=${VIPER_REPO:-viper-community/viper-mod-manager}
+EXE_NAME=viper-mod-manager.exe
 MANIFEST=(update-v1.toml update-v1.toml.sig)
 STORE=(store-v1.toml store-v1.toml.sig)
 
@@ -90,7 +91,7 @@ gate() {
 fresh_manifest() {
   need_key
   mkdir -p "$work/pkg" "$work/docs"
-  cp "$1" "$work/pkg/viper.exe"
+  cp "$1" "$work/pkg/$EXE_NAME"
   local keep=()
   if curl -fsSL -o "$work/live-update-v1.toml" "https://github.com/$REPO/releases/latest/download/update-v1.toml"; then
     keep=(--keep-bad-from "$work/live-update-v1.toml")
@@ -138,7 +139,7 @@ offered() { sed -n 's/^version = "\(.*\)"/\1/p' "$work/docs/update-v1.toml"; }
 # repoints links that already exist.
 gitlab_mirror() {
   local gtag=$1; shift
-  local proj=${GITLAB_PROJECT:-viper-mods-group/viper}
+  local proj=${GITLAB_PROJECT:-viper-mods-group/viper-mod-manager}
   local api="https://gitlab.com/api/v4/projects/${proj//\//%2F}"
   local gver=${gtag#v} f name url id code token=${GITLAB_TOKEN:-}
   if [ $dry = 1 ]; then
@@ -178,14 +179,12 @@ gitlab_mirror() {
 
 case $cmd in
   release)
+    # Pass viper-mod-manager.exe directly (we never put .exe inside downloaded zips for AV reasons).
     [ -f "$zip" ] || die "no file $zip"
-    # Installed copies self-test the new viper.exe and expect it to report $version.
-    [ "$(basename "$zip")" = "viper-$version-windows.zip" ] ||
-      die "$zip is not viper-$version-windows.zip: release $tag must carry VIper $version"
-    unzip -q -o "$zip" viper.exe -d "$work/zip" || die "$zip holds no viper.exe"
-    exe="$work/zip/viper.exe"
+    exe="$zip"
     gate "$exe"
-    assets=("$zip" "$exe")
+    bash scripts/package-zip.sh "$version" "$exe" "$work/dist"
+    assets=("$work/dist/viper-mod-manager.zip" "$work/dist/viper-mod-manager-$version.zip" "$exe")
     if [ $ota = 1 ]; then
       fresh_manifest "$exe"
     else
@@ -199,7 +198,7 @@ case $cmd in
       carry "${STORE[@]}"
     fi
     for f in "${MANIFEST[@]}" "${STORE[@]}"; do assets+=("$work/docs/$f"); done
-    gh_do release create "$tag" -R "$REPO" --verify-tag --latest --title "VIper $tag" \
+    gh_do release create "$tag" -R "$REPO" --verify-tag --latest --title "VIper Mod Manager $tag" \
       --notes "## Download here 👇" "${assets[@]}"
     gitlab_mirror "$tag" "${assets[@]}"
     if [ $ota = 1 ]; then
@@ -212,10 +211,10 @@ case $cmd in
     latest=$("$GH" release view -R "$REPO" --json tagName -q .tagName)
     carry "${MANIFEST[@]}"
     was=$(offered)
-    "$GH" release download "$tag" -R "$REPO" -p viper.exe -D "$work/rel" ||
-      die "release $tag has no viper.exe"
-    gate "$work/rel/viper.exe"
-    fresh_manifest "$work/rel/viper.exe"
+    "$GH" release download "$tag" -R "$REPO" -p "$EXE_NAME" -D "$work/rel" ||
+      die "release $tag has no $EXE_NAME"
+    gate "$work/rel/$EXE_NAME"
+    fresh_manifest "$work/rel/$EXE_NAME"
     if [ "$(printf '%s\n%s\n' "$was" "$version" | sort -V | tail -1)" != "$version" ]; then
       echo "publish.sh: note: $version is older than $was, which was offered until now; copies on $was keep it (nothing is downgraded)" >&2
     fi

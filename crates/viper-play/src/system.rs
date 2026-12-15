@@ -718,6 +718,7 @@ mod process_tree_tests {
         assert!(!is_game_process("Clancy Launcher.exe"));
         assert!(is_game_process("game_scarlett_master.viper.exe"));
         assert!(!is_game_process("viper.exe"));
+        assert!(!is_game_process("viper-mod-manager.exe"));
         assert!(!is_game_process("cmd.exe"));
     }
 

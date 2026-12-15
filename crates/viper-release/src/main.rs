@@ -411,6 +411,18 @@ fn update_manifest(args: &[String]) {
         }
         _ => fail("give either --zip FILE --zip-url URL, or --base-url URL and one package folder"),
     }
+    // Dual-binary bridge: when both viper-mod-manager.exe and legacy viper.exe are staged in the
+    // same manifest, mark both optional so existing viper.exe installs update in-place without
+    // creating a duplicate executable, and new viper-mod-manager.exe installs do the same.
+    let has_mm = entries.iter().any(|e| e.path.eq_ignore_ascii_case("viper-mod-manager.exe"));
+    let has_legacy = entries.iter().any(|e| e.path.eq_ignore_ascii_case("viper.exe"));
+    if has_mm && has_legacy {
+        for e in &mut entries {
+            if e.path.eq_ignore_ascii_case("viper-mod-manager.exe") || e.path.eq_ignore_ascii_case("viper.exe") {
+                e.optional = true;
+            }
+        }
+    }
     let m = UpdateManifest {
         kind: KIND_UPDATE.into(),
         format: signed::FORMAT,

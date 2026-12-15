@@ -31,9 +31,9 @@ DRY_RUN=0
 MIRROR_FROM=""
 
 CF_BASE="https://viper-mods.com"
-GITLAB_PROJECT="${GITLAB_PROJECT:-viper-mods-group/viper}"
-CODEBERG_REPO="${CODEBERG_REPO:-viper-community/viper}"
-GITHUB_REPO="${GITHUB_REPO:-viper-community/viper}"
+GITLAB_PROJECT="${GITLAB_PROJECT:-viper-mods-group/viper-mod-manager}"
+CODEBERG_REPO="${CODEBERG_REPO:-viper-community/viper-mod-manager}"
+GITHUB_REPO="${GITHUB_REPO:-viper-community/viper-mod-manager}"
 GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/.config/gh-viper}"
 
 die() { echo "publish-store-index.sh: $*" >&2; exit 1; }

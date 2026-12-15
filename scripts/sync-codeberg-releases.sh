@@ -10,8 +10,8 @@
 set -euo pipefail
 
 : "${CODEBERG_TOKEN:?set CODEBERG_TOKEN to a Codeberg token with write:repository}"
-GL=https://gitlab.com/api/v4/projects/$(printf %s "${GITLAB_PROJECT:-viper-mods-group/viper}" | sed 's#/#%2F#g')
-CB=https://codeberg.org/api/v1/repos/${CODEBERG_REPO:-viper-community/viper}
+GL=https://gitlab.com/api/v4/projects/$(printf %s "${GITLAB_PROJECT:-viper-mods-group/viper-mod-manager}" | sed 's#/#%2F#g')
+CB=https://codeberg.org/api/v1/repos/${CODEBERG_REPO:-viper-community/viper-mod-manager}
 auth=(-H "Authorization: token $CODEBERG_TOKEN")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

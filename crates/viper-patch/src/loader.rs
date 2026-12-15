@@ -48,8 +48,11 @@ pub const VERSION_PROXY_FILE: &str = "version.dll";
 pub const SETTINGS_FILE: &str = "runtimes.toml";
 /// Status files of the games VIper ran in, in the VIper folder.
 pub const STATUS_DIR: &str = "status";
-/// The path of `viper.exe`, in the VIper folder: the core starts it beside a game the player
-/// started without it (`viper.exe --attach <pid>`).
+/// The path of `viper-mod-manager.exe`, in the VIper folder: the core starts it beside a game
+/// (`viper-mod-manager.exe --overlay` / `--attach <pid>`). Written alongside legacy `launcher.txt`
+/// so older `viper_core.dll` copies still find it.
+pub const MOD_MANAGER_FILE: &str = "mod-manager.txt";
+/// Legacy alias for [`MOD_MANAGER_FILE`] kept for older `viper_core.dll` builds.
 pub const LAUNCHER_FILE: &str = "launcher.txt";
 /// The startup notice in the player's language (`<n>\t<text>` lines), in the VIper folder; the
 /// core gives it to the built-in host mod.
@@ -1368,13 +1371,18 @@ pub fn install_into_with(
         return Err("this VIper was built without its loader (viper_asi.dll, viper_core.dll, xinput1_4.dll)".into());
     };
     let mut lines = install_files_with(program_dir, home, folders, extra_exes, core, stub, proxy, quiet, &SystemUserEnv)?;
-    // The launcher the core starts beside a game the player started without it.
+    // The mod manager the core starts beside a game the player started elsewhere.
     if let Ok(exe) = std::env::current_exe() {
         let is_viper = exe
             .file_name()
             .is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().starts_with("viper"));
-        if is_viper && put(&home.join(LAUNCHER_FILE), exe.display().to_string().as_bytes())? {
-            lines.push(format!("loader         launcher for games started elsewhere: {}", exe.display()));
+        if is_viper {
+            let exe_bytes = exe.display().to_string();
+            let wrote_new = put(&home.join(MOD_MANAGER_FILE), exe_bytes.as_bytes())?;
+            let wrote_legacy = put(&home.join(LAUNCHER_FILE), exe_bytes.as_bytes())?;
+            if wrote_new || wrote_legacy {
+                lines.push(format!("loader         mod manager for games started elsewhere: {}", exe.display()));
+            }
         }
     }
     Ok(lines)

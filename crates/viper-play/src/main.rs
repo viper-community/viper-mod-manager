@@ -78,40 +78,39 @@ use std::process::exit;
 use viper_patch::find;
 
 const HELP: &str = "\
-viper: patch your own copy of the game with VIper and run it with VIctory
+viper-mod-manager: VIper Mod Manager, In-Game Overlay & Marketplace for GTA VI
 
 USAGE:
-  viper                         (or double-click it) find the game, patch it, run it
-  viper <game.exe>              the same, for this file (or drop the file onto viper.exe)
-  viper --no-mods               run your original copy, unmodified
-  viper --runtime <victory.exe> run the game with another VIctory build instead of the built-in
-                                one (or: runtime = \"<path>\" under [viper] in viper.toml)
-  viper patch [<game.exe>]      only make the modded copy (after changing the mods folder)
-  viper ... -- <arguments>      pass arguments to the game
-  viper --license               licenses, and where the source code is
+  viper-mod-manager                         open VIper Mod Manager
+  viper-mod-manager install [--quiet]       install VIper Framework loader into detected runtimes
+  viper-mod-manager <game.exe>              launch a specific game executable
+  viper-mod-manager --no-mods               run your original copy, unmodified
+  viper-mod-manager --runtime <exe>         launch with a specific runtime executable
+  viper-mod-manager ... -- <arguments>      pass arguments to the game
+  viper-mod-manager --license               licenses, and where the source code is
 
-viper.exe is VIper linked with VIctory, licensed under the GPL-3.0-or-later. Settings: viper.toml
-next to the game. Logs: %LOCALAPPDATA%\\VIper\\launcher.log (starting the game), viper.log next to
-the game (the mods, once the game runs).
+viper-mod-manager.exe is licensed under the GPL-3.0-or-later.
+Logs: %LOCALAPPDATA%\\VIper\\launcher.log, %LOCALAPPDATA%\\VIper\\logs\\viper-core.log.
 ";
 
 /// The VIctory-NVIDIA commit built in (the rev in Cargo.toml).
 const VICTORY_REV: &str = "d12eb1b23da4cad2f551a3dd49e82a87e564122a";
 
-/// `viper --license`: what the GPL asks to go with the program, since it ships as viper.exe alone.
+/// `viper-mod-manager --license`: GPL license and source links.
 fn license() -> String {
     format!(
-        "viper.exe {version}: VIper, licensed under the GNU General Public License, version 3 or (at\n\
-         your option) any later version, without any warranty. Complete source code:\n\
-         \x20 VIper:          https://gitlab.com/viper-mods-group/viper/-/tree/v{version}\n\
-         \x20 VIctory-NVIDIA: https://github.com/trustno1-coder/VIctory-NVIDIA/tree/{VICTORY_REV}\n\
-         \x20                 (fork of VIctory: https://github.com/Marvisak/VIctory)\n\
+        "viper-mod-manager.exe {version}: VIper Mod Manager, licensed under the GNU General Public License,\n\
+         version 3 or (at your option) any later version, without any warranty. Complete source code:\n\
+         \x20 VIper Mod Manager: https://github.com/viper-community/viper-mod-manager/tree/v{version}\n\
+         \x20 VIper Framework:   https://github.com/viper-community/viper/tree/v{version}\n\
+         \x20 VIctory-NVIDIA:    https://github.com/trustno1-coder/VIctory-NVIDIA/tree/{VICTORY_REV}\n\
+         \x20                    (fork of VIctory: https://github.com/Marvisak/VIctory)\n\
          The menu font is Tektur (license below).\n\n\
          ==== GNU General Public License, version 3 ====\n\n{gpl}\n\
          ==== Tektur font ====\n\n{tektur}",
         version = env!("CARGO_PKG_VERSION"),
         gpl = include_str!("../../../LICENSE"),
-        tektur = include_str!("../../viper/menu/Tektur-OFL.txt"),
+        tektur = include_str!("../assets/Tektur-OFL.txt"),
     )
 }
 

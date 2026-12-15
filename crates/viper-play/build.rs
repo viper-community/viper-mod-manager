@@ -13,17 +13,17 @@ fn main() {
 
     let mut res = winresource::WindowsResource::new();
     res.set_icon("assets/viper.ico");
-    res.set("ProductName", "VIper");
-    res.set("FileDescription", "VIper Mod Loader");
+    res.set("ProductName", "VIper Mod Manager");
+    res.set("FileDescription", "VIper Mod Manager");
     res.set("CompanyName", "VIper Community");
     res.set("LegalCopyright", "VIper Community (GPL-3.0-or-later)");
-    res.set("OriginalFilename", "viper.exe");
-    res.set("InternalName", "viper");
+    res.set("OriginalFilename", "viper-mod-manager.exe");
+    res.set("InternalName", "viper-mod-manager");
     res.set_manifest(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="VIperCommunity.VIper" version="1.0.0.0" processorArchitecture="amd64"/>
-  <description>VIper Mod Loader</description>
+  <assemblyIdentity type="win32" name="VIperCommunity.VIperModManager" version="1.0.0.0" processorArchitecture="amd64"/>
+  <description>VIper Mod Manager</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

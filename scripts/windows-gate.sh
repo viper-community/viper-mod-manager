@@ -16,7 +16,7 @@
 set -uo pipefail
 
 EXE="${1:-}"
-[ -f "$EXE" ] || { echo "usage: windows-gate.sh <viper.exe> [--host NAME]" >&2; exit 2; }
+[ -f "$EXE" ] || { echo "usage: windows-gate.sh <viper-mod-manager.exe> [--host NAME]" >&2; exit 2; }
 shift
 HOSTS_FILE="${VIPER_GATE_HOSTS:-$HOME/.config/viper-gate/hosts}"
 [ -f "$HOSTS_FILE" ] || { echo "windows-gate: no hosts file at $HOSTS_FILE (NAME USER@ADDRESS SSH_KEY GATE_FOLDER per line)" >&2; exit 2; }
@@ -56,7 +56,7 @@ for name in "${HOSTS[@]}"; do
   win="${dir//\//\\}"
   echo "windows-gate: $name, $EXE ($SIZE bytes, sha256 $SHA)"
   "${SSH[@]}" "powershell -NoProfile -Command \"New-Item -ItemType Directory -Force '$win' | Out-Null\"" >/dev/null || { echo "windows-gate: cannot create $dir on $name" >&2; exit 1; }
-  scp -q -i "$key" "$EXE" "$target:/$dir/viper.exe" &&
+  scp -q -i "$key" "$EXE" "$target:/$dir/viper-mod-manager.exe" &&
     scp -q -i "$key" "$HERE/windows-gate.ps1" "$HERE/windows-gate-ui.ps1" "$target:/$dir/" ||
     { echo "windows-gate: copy to $name failed" >&2; exit 1; }
   "${SSH[@]}" "powershell -NoProfile -ExecutionPolicy Bypass -File \"$win\\windows-gate.ps1\" -Dir \"$win\" -Sha $SHA"

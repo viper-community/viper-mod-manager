@@ -9,7 +9,7 @@
 param([string]$Dir, [string]$Sha)
 $ErrorActionPreference = 'Continue'
 $fail = @()
-$exe = Join-Path $Dir 'viper.exe'
+$exe = Join-Path $Dir 'viper-mod-manager.exe'
 $t0 = Get-Date
 
 # 1. The exact file.

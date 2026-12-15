@@ -1,0 +1,9 @@
+# Pinned VIper Framework release consumed by VIper Mod Manager CI and build scripts.
+# The standalone framework lives at https://github.com/viper-community/viper.
+[framework]
+repo = "viper-community/viper"
+version = "0.3.12"
+tag = "v0.3.12"
+abi = 2
+ipc_version = 1
+status_version = 1

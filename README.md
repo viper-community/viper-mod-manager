@@ -1,217 +1,91 @@
+# Is This The Project You Are Looking For?
+
+| Who you are | Where to go |
+|---|---|
+| **I am a player who wants to install VIper mods** | **This is the repo for you!** |
+| **I am a developer who wants to make VIper mods** | Visit the **[VIper Framework repo](https://github.com/viper-community/viper)** |
+
+---
+
 <div align="center">
 
-# 🐍 VIper
+<img src="media/portwatch/icon.png" alt="VIper Mod Manager logo" width="96" />
 
-### The modding framework for GTA VI
+# VIper Mod Manager
 
-Trainers, script mods and tools, written in Rust: one `viper.exe`, double-click, play.
+### The desktop mod manager, in-game overlay & 60+ mod marketplace for GTA VI
 
-[![Release](https://img.shields.io/github/v/release/viper-community/viper?style=for-the-badge&color=8a2be2)](https://github.com/viper-community/viper/releases)
-[![Downloads](https://img.shields.io/github/downloads/viper-community/viper/total?style=for-the-badge&color=ff1493)](https://github.com/viper-community/viper/releases)
-![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-00a2ed?style=for-the-badge&logo=windows)
-![Rust](https://img.shields.io/badge/Rust-SDK-dea584?style=for-the-badge&logo=rust)
+[![Release](https://img.shields.io/github/v/release/viper-community/viper-mod-manager?style=for-the-badge&color=00a2ed)](https://github.com/viper-community/viper-mod-manager/releases)
+[![Framework](https://img.shields.io/badge/VIper_Framework-Loader_%26_Rust_SDK-8a2be2?style=for-the-badge)](https://github.com/viper-community/viper)
+[![Website](https://img.shields.io/badge/viper--mods.com-download-ff3e8a?style=for-the-badge)](https://viper-mods.com/download)
 [![License](https://img.shields.io/badge/license-GPL--3.0%2B-blue?style=for-the-badge)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/4hbkVNgXy)
 
-**[Download](https://github.com/viper-community/viper/releases)** · **[AI Agent Modding Skill](.agents/skills/viper-modding/SKILL.md)** · **[Write a mod](docs/writing-a-mod.md)** · **[Feature Requests](https://viper-mods.com/feature-requests)** · **[How it works](docs/architecture.md)** · **[Discord](https://discord.gg/4hbkVNgXy)**
+<p>
+  <img src="media/trainer-menu.jpg" alt="VIper Trainer menu running in GTA VI" width="100%" />
+</p>
 
-> **Using a coding agent (Claude Code, Codex, Cursor, Antigravity)?** Point it at **[`.agents/skills/viper-modding/SKILL.md`](.agents/skills/viper-modding/SKILL.md)** — it documents all VIper APIs, fast iteration/reload workflow, custom launcher HTML config UIs (`window.viperMod`), modding tips, and how to export & upload mods to `#mod-showcase`.
+<p>
+  <img src="media/portwatch/marketplace.jpg" alt="VIper Mod Marketplace — 60+ signed GTA VI mods" width="100%" />
+</p>
+
+<p>
+  <img src="media/portwatch/launcher.jpg" alt="VIper Mod Manager — managed runtimes, Performance Mode, unified saves" width="100%" />
+</p>
+
+**[Download (`viper-mod-manager.zip`)](https://viper-mods.com/download)** · **[Mod Marketplace (60+ Mods)](https://viper-mods.com/mods)** · **[Standalone Framework & SDK](https://github.com/viper-community/viper)** · **[Discord](https://discord.gg/4hbkVNgXy)**
 
 </div>
 
 ---
-# **NEW DISCORD**
-Official VIper Discord: https://discord.gg/4hbkVNgXy
 
-## What is Viper?
-VIper loads mods into GTA VI through the runtime you already use (VIctory, Darner, LARP, ReVIctory, ...): it puts a small loader into your runtime's mods folder and never changes your game's files. It comes with a few basic mods to start with, and `viper.exe` runs the mod store and settings.
-Viper also lets YOU develop mods - just give it to your claude code and start having some fun.
+**VIper Mod Manager** (`viper-mod-manager.exe`) is the desktop app and in-game overlay built on top of the open-source **[VIper Framework](https://github.com/viper-community/viper)**.
 
-## LEGAL NOTICE
-VIper contains no game code, data, executables or keys, and gives no instructions for obtaining
-them. You may use ONLY game files that you legally own and dumped YOURSELF, from your own console,
-on your own machine. Downloading, sharing or receiving game files, dumps or keys from anyone else
-is prohibited and may be illegal. If you cannot meet this condition, do not use VIper. Not
-affiliated with, endorsed by or sponsored by Rockstar Games or Take-Two Interactive;
-Grand Theft Auto and GTA are their trademarks. Provided "as is", without warranty of any kind.
+It gives GTA VI PC players a 1-click experience across Darner, LARP, Clancy, ReVIctory, FoxHound, VIctory, VODKA, and Ocean Drive — without ever modifying your game `.exe`:
 
-## How to Install
-1. Download the latest viper from the [releases page](https://github.com/viper-community/viper/releases).
-2. Extract the zip.
-3. Put `viper.exe` in the game folder (or don't, and then viper will ask you where the game is).
-4. Run `viper.exe` (it makes a modded copy of your game's .exe; the original is never changed).
-5. Enjoy!
+- **60+ Mod Marketplace:** One-click install, Ed25519-signed index & SHA-256 verification, instant updates, and automatic rollback (`mods/.backups/`).
+- **In-Game Overlay (`F10` / `Ctrl+R`):** Install, toggle, configure, and hot-reload mods live without leaving the game (via `\\.\pipe\VIperCore-<pid>` IPC).
+- **Custom `.ui.html` Mod Settings & Key Bindings:** Visual config pages, toggleable Reserved Keys, automatic non-clashing `F5`–`F12` bindings, and profiles.
+- **Unified Saves & Managed Runtimes:** Keeps saves synced across every runtime, automatic `version.dll` proxy fallback when `xinput1_4.dll` is in use, Performance Mode presets, VISE coexistence, and 3D Web Phone surface supervision.
+- **Creator Tools & Accounts:** Built-in Mod Upload, My Mods tracking, and 29 languages.
 
-Next time, click `viper.exe` again too.
+> **Prefer a minimal, zero-UI install with no Mod Manager?**
+> Use the standalone **[VIper Framework](https://github.com/viper-community/viper)** (`viper-framework.zip`) instead.
 
-## How to Use
-`F4` - Trainer Menu
-`F5` - Spawn Vehicle
-`F6` - Weapons
-`F7` - Clear Wanted Level
-`F8` - Never Wanted
-`F9`  - God Mode
-`F10` - Spawn a Companion
-`F11` - Place a Prop
-`F12` - Entity Inspector (to viper.log)
-`Shift+F12` - What Am I Looking At
+---
 
-## Default Mods
-1. `viper_trainer`: Spawning vehicles, invincibility, weapons, etc.
+## How To Install
 
-## Community Mods
-| Mod Name | Mod Link | Built By |
-| -------- | -------- | -------- |
-|          |          |          |
+1. Download **`viper-mod-manager.zip`** from **[viper-mods.com/download](https://viper-mods.com/download)** or the [Releases](https://github.com/viper-community/viper-mod-manager/releases) page and extract it.
+   *(The zip contains only `install.bat`, `update.bat`, and `README.txt` — never a bundled `.exe`.)*
+2. Double-click **`install.bat`** *(no admin rights needed)*.
+   - Downloads and SHA-256 verifies `viper-mod-manager.exe` into `%LOCALAPPDATA%\VIper`.
+   - Seamlessly migrates existing `viper.exe` installs while preserving all mods, saves, and settings.
+   - Installs the VIper Framework loader (`viper_asi.dll` / `xinput1_4.dll` / `version.dll` + `viper_core.dll`) into every detected runtime.
+   - Adds a **"VIper Mod Manager"** shortcut to your Desktop and Start Menu.
+3. Launch GTA VI normally through your emulator — press **`F4`** for the Trainer or **`F10` / `Ctrl+R`** for the in-game VIper Mod Manager overlay.
 
-Be the first to make a mod and send it to us! (Look for the admins in [discord server](https://discord.gg/4hbkVNgXy))
+---
 
-## How to Add Mods
-Viper creates a `/mods` folder in the game folder. Any DLL you put there will be loaded as a viper mod.
+## Repository Layout
 
-## Advanced Usage
-**Settings:** put a `viper.toml` next to the game (example:
-[`mods/examples/trainer/viper.toml`](mods/examples/trainer/viper.toml)). Rebind any hotkey
-(`spawn_vehicle = "Ctrl+F5"`, or `"none"`), pick the vehicle to spawn, the weapons to give, and
-more. A mod's own settings go next to it as `mods\<name>.toml`.
-
-**Command line** (from a command prompt in the game folder):
-
-| Command | What it does |
+| Path | Description |
 |---|---|
-| `viper` | Find the game, link in the mods, start it (same as double-clicking) |
-| `viper <game.exe>` | The same for that file (or drag the game's `.exe` onto `viper.exe`) |
-| `viper --no-mods` | Start your original copy, unmodified |
-| `viper ... -- <args>` | Pass arguments to the game |
-| `viper mods` | List the mods in the mods folder |
-| `viper store list` / `search <words>` / `info <id>` | Browse the VIper mod store |
-| `viper store install <id>` / `remove <id>` / `upgrade` | Manage mods from the store |
-| `viper update` | Install the newest VIper release by hand |
-| `viper rollback` | Go back to the VIper version the last update replaced (run it again to switch forward) |
-| `viper install` | Put VIper into your runtimes (VIctory, Darner, LARP, ...) without opening the launcher |
-| `viper --runtime <victory.exe>` | Start the game with another [VIctory](https://github.com/Marvisak/VIctory) build instead of the built-in one (or set `runtime = "<path>"` under `[viper]` in `viper.toml`) |
+| `crates/viper-play` | `viper-mod-manager.exe`: React/WebView2 desktop app, `--overlay` in-game UI, `--attach`, runtime manager, saves sync, profiles, accounts |
+| `crates/viper-patch` | Runtime loader installer, Ed25519-signed mod store client, self-updater, rollback & A/B rollout |
+| `crates/viper-release` | Maintainer signing & manifest tool (`update-v1.toml`, `store-v1.toml`) |
+| `packaging/zip/` | AV-safe `install.bat`, `update.bat`, `README.txt` templates for `viper-mod-manager.zip` |
+| `store/` | Marketplace metadata (`mods.toml`) |
+| `hosting/` | `viper-mods.com` web & API server |
+| `framework.toml` | Pinned **[`viper-community/viper`](https://github.com/viper-community/viper)** framework release version & contract |
 
-**Updates:** when you start `viper.exe` it checks for a newer VIper and asks before installing it.
-Every update is signed and checked before anything is replaced; the version it replaced is kept as
-`viper.previous.exe`, and the launcher window offers to go back to it if the new one gives you
-trouble (`viper rollback` does the same). Turn the check off with `update = false` under `[viper]` in `viper.toml`.
-
-**What it does to your files:** your original executable is never changed. VIper writes a modded
-copy next to it (`<game>.viper`) and remakes it by itself whenever your mods change. It isn't an
-`.exe` on purpose: it only runs inside VIper, so always start with `viper.exe`.
-
-## Troubleshoot Installation
-
-| Problem | Fix |
-|---|---|
-| Windows says "Windows protected your PC" | `viper.exe` is new and unsigned: click **More info**, then **Run anyway**. |
-| "unsupported game build" | VIper supports `game_scarlett_master.exe` **1.0.2.1** only; it checks the file's contents, not its name. |
-| It can't find the game | Put `viper.exe` in the game folder, or pick the game's `.exe` in the window it opens. |
-| "does not support AVX2" | Your CPU is too old: the game needs AVX2. |
-| The game closes after a few seconds; the crash report says "device removed" | The graphics card refused one of the game's commands. Update your graphics driver and VIper (newer VIper releases carry newer VIctory fixes, including NVIDIA ones). Still happening? Run the game with another VIctory build: `viper --runtime <path to victory.exe>`. |
-| GPU errors, black world | The game needs a Direct3D 12 GPU with shader model 6.6 and mesh shaders, and about 10 GB of VRAM. |
-| The wrong graphics card is used (two GPUs) | The game uses the first one Windows lists, named in the VIper window. Pick another in Windows Settings → Display → Graphics, for `viper.exe`. |
-| "`xg_xs.dll` / `chad.dll` / `d3d12_xs.dll` / `xmem.dll` was not found" | You opened the game's `.exe` (or the modded copy) directly. Those are console parts the runtime provides: always start `viper.exe`. |
-| Error 1455, out of memory | The game needs about 33 GB of RAM plus paging file: close other programs or enlarge the paging file. |
-| "the title's own DLLs are missing" | Copy every file of your dump next to the game's `.exe`. |
-| A mod misbehaves | Start with `viper --no-mods` to check the game itself, then remove mods from `mods\` one by one. |
-| Something else | The VIper window says what went wrong. Details: `%LOCALAPPDATA%\VIper\launcher.log` (starting the game), `%LOCALAPPDATA%\victory\data\<title>\crashes.log` (the game stopping) and, once the game runs, `viper.log` next to the game (the mods). |
-
-## How to Develop Mods
-
-> **Quick start for coding agents:** Read **[`.agents/skills/viper-modding/SKILL.md`](.agents/skills/viper-modding/SKILL.md)** first for the full API table, build/reload loop, custom launcher HTML UI (`window.viperMod`), tips, and how to export & submit mods.
-
-A mod is a small Rust crate built as a DLL. Register **actions bound to hotkeys** and act on the
-game through typed, checked handles:
-
-```rust
-use viper::{Error, Key};
-
-viper::register!(|m: &mut viper::Mod| {
-    // Vehicles and weapons by the names the game shows.
-    m.action("spawn_banshee", Key::F5, |g| {
-        let banshee = g.find_vehicle_models("Banshee").into_iter().next().ok_or(Error::NotFound)?;
-        let me = g.player()?;
-        let car = g.spawn_vehicle(banshee.model, me.ahead(5.0)?, me.heading()?)?;
-        me.enter(&car)
-    });
-    m.action("give_rifle", Key::F6, |g| {
-        let rifle = g.weapons().into_iter().find(|w| w.name == "Assault Rifle").ok_or(Error::NotFound)?;
-        g.player()?.give_weapon(rifle.weapon, 250)
-    });
-    m.action("clear_wanted", Key::F7, |g| g.player()?.clear_wanted_level());
-});
-```
-
-Build it and drop the DLL into the game's `mods` folder:
+## Building from Source
 
 ```sh
-cd mods/examples/trainer && cargo build --release
-# → target/x86_64-pc-windows-msvc/release/viper_trainer.dll
+# 1. Build the companion framework DLLs (or download from viper-community/viper releases) and set VIPER_FRAMEWORK_DIR:
+export VIPER_FRAMEWORK_DIR=/path/to/viper/dist
+
+# 2. Test and build VIper Mod Manager:
+cargo test --workspace
+cargo build --release -p viper-play --bin viper-mod-manager
 ```
-
-Any OS works (macOS, Linux, Windows) with a stable Rust toolchain; no MSVC or Windows SDK is needed,
-since mods link with `rust-lld` against no system libraries. Start from the examples in
-`mods/examples/` (`trainer`, `waypoint`, `stopwatch`, `marker`, `loadouts`, `console`, `teleports`,
-`deathcounter`, `filters`, `world-editor`, `billboard`, `photo-mode`, `bodyguard`, `hud_widgets`) and read **[Writing a mod](docs/writing-a-mod.md)**.
-
-**Hot reload:** make a `hotreload` folder next to the game and copy each new build of your mod into
-it while the game runs; VIper swaps it in within a second, no restart (**[Hot reload](docs/hot-reload.md)**).
-
-### Requesting Missing VIper APIs / Features
-
-If `crates/viper` is missing a typed API you (or your coding agent) need while building a mod, submit a structured feature request directly to the VIper feature-request queue — no account or API key required. Duplicate API names are automatically merged and upvoted.
-
-- **Browse open requests:** [viper-marketplace.viper-mods.workers.dev/feature-requests](https://viper-mods.com/feature-requests)
-- **List as JSON:** `GET https://viper-mods.com/api/feature-requests?status=open`
-- **Submit or upvote a request:**
-
-```sh
-curl -sS -X POST "https://viper-mods.com/api/feature-requests" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "api": "Vehicle::set_neon_color(r: u8, g: u8, b: u8) -> Result<()>",
-    "module": "vehicles",
-    "use_case": "Under-glow customization in tuning mod",
-    "mod": "viper_tuning",
-    "native_or_hint": "SET_VEHICLE_NEON_COLOUR",
-    "severity": "blocker",
-    "workaround": "None"
-  }'
-```
-
-Required fields: `api` (proposed Rust method signature) and `use_case`. Optional fields: `module`, `mod`, `native_or_hint`, `severity` (`blocker`, `workaround_exists`, or `nice_to_have`), `workaround`, and `agent`.
-
-## Contributing
-
-```sh
-./build.sh       # the example mods and the loader (viper_asi.dll, viper_core.dll, xinput1_4.dll), into dist/
-cargo test       # layout checks, config, hotkeys, hashing, the loader, the install pass, updates
-```
-
-| Path | What |
-|---|---|
-| `crates/viper` | The mod SDK: `register!`, `Mod`, `Game`, `Player`, `Vehicle`, `Weapon`, the menu |
-| `crates/viper-rt` | The `no_std` runtime inside the game: OS access, logging, config, hotkeys, engine calls |
-| `crates/viper-layout` | The supported build: addresses, signatures, offsets, the link-block ABI |
-| `crates/viper-patch` | The launcher's library: the loader install pass, mods folder, store and updater |
-| `crates/viper-loader`, `loader/` | The loader: `viper_asi.dll` (mods-folder stub), `xinput1_4.dll` (proxy), `viper_core.dll` |
-| `crates/viper-play` | `viper.exe`: the launcher, with [VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) built in |
-| `crates/viper-release` | Release tooling: update manifests, store index, signing |
-| `mods/examples/` | Example mods |
-| `mods/hotload/` | The hot-reload host (`viper_hotload.dll`), built into `viper.exe` |
-| `docs/` | [Architecture](docs/architecture.md), [writing a mod](docs/writing-a-mod.md), [hot reload](docs/hot-reload.md), [releasing](docs/releasing.md) |
-
-Every game address VIper uses is checked against the supported executable by short byte
-signatures; a mismatch is a refusal, never a guess. Pull requests should keep that rule, come with
-tests, and add an example when they add a feature.
-
-## Credits
-
-The game runs on [**VIctory-NVIDIA**](https://github.com/trustno1-coder/VIctory-NVIDIA) (a fork of
-[**VIctory**](https://github.com/Marvisak/VIctory) by Marvisak and its contributors), with NVIDIA
-RTX fixes, 1440p output, DLSS and frame generation support. `viper.exe` carries it under the
-GPL-3.0; `viper --license` says where the exact source is.
-
-**License:** VIper is [GPL-3.0-or-later](LICENSE); contributions are accepted under the same terms.
-The menu font is DejaVu Sans (`crates/viper/menu/DejaVu-LICENSE`).

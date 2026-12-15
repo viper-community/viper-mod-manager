@@ -1,22 +1,22 @@
 [package]
 name = "viper-play"
-description = "viper.exe: finds your copy of the game, patches it with the built-in mod and runs it with VIctory, in one file."
+description = "viper-mod-manager.exe: VIper Mod Manager, In-Game Overlay, 60+ Mod Marketplace, unified saves and runtime manager."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "viper"
+name = "viper-mod-manager"
 path = "src/main.rs"
 
 [dependencies]
 blake3 = { version = "1", features = ["pure"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-viper-loader = { path = "../viper-loader" }
+viper-loader = { workspace = true }
 viper-patch = { path = "../viper-patch" }
-viper-rt = { path = "../viper-rt" }
+viper-rt = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 # The launcher's window (plain Win32).

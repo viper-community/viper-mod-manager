@@ -1,14 +1,14 @@
 [package]
 name = "viper-patch"
-description = "Links a VIper mod into your own copy of the game executable, after checking it is the supported build."
+description = "VIper Mod Manager core library: runtime loader deployment, mod store, signed updates, rollback and A/B groups."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [dependencies]
-viper-layout = { path = "../viper-layout" }
-viper-rt = { path = "../viper-rt" }
+viper-layout = { workspace = true }
+viper-rt = { workspace = true }
 getrandom = "0.2"
 ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "fast"] }
 semver = "1"
