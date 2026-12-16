@@ -1,12 +1,3 @@
-# Is This The Project You Are Looking For?
-
-| Who you are | Where to go |
-|---|---|
-| **I am a player who wants to install VIper mods** | **This is the repo for you!** |
-| **I am a developer who wants to make VIper mods** | Visit the **[VIper Framework repo](https://github.com/viper-community/viper)** |
-
----
-
 <div align="center">
 
 <img src="media/portwatch/icon.png" alt="VIper Mod Manager logo" width="96" />
@@ -17,7 +8,7 @@
 
 [![Release](https://img.shields.io/github/v/release/viper-community/viper-mod-manager?style=for-the-badge&color=00a2ed)](https://github.com/viper-community/viper-mod-manager/releases)
 [![Framework](https://img.shields.io/badge/VIper_Framework-Loader_%26_Rust_SDK-8a2be2?style=for-the-badge)](https://github.com/viper-community/viper)
-[![Website](https://img.shields.io/badge/viper--mods.com-download-ff3e8a?style=for-the-badge)](https://viper-mods.com/download)
+[![Website](https://img.shields.io/badge/viper--mods.com-download-ff3e8a?style=for-the-badge)](https://github.com/viper-community/viper-mod-manager/releases/latest/download/viper-mod-manager.zip)
 [![License](https://img.shields.io/badge/license-GPL--3.0%2B-blue?style=for-the-badge)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/4hbkVNgXy)
 
@@ -33,15 +24,26 @@
   <img src="media/portwatch/launcher.jpg" alt="VIper Mod Manager — managed runtimes, Performance Mode, unified saves" width="100%" />
 </p>
 
-**[Download (`viper-mod-manager.zip`)](https://viper-mods.com/download)** · **[Mod Marketplace (60+ Mods)](https://viper-mods.com/mods)** · **[Standalone Framework & SDK](https://github.com/viper-community/viper)** · **[Discord](https://discord.gg/4hbkVNgXy)**
+**[Download (`viper-mod-manager.zip`)](https://github.com/viper-community/viper-mod-manager/releases/latest/download/viper-mod-manager.zip)** · **[Mod Marketplace (60+ Mods)](https://viper-mods.com/mods)** · **[Standalone Framework & SDK](https://github.com/viper-community/viper)** · **[Discord](https://discord.gg/4hbkVNgXy)**
 
 </div>
 
 ---
 
-**VIper Mod Manager** (`viper-mod-manager.exe`) is the desktop app and in-game overlay built on top of the open-source **[VIper Framework](https://github.com/viper-community/viper)**.
+**VIper Mod Manager** (`viper-mod-manager.exe`) is the desktop app and in-game overlay built on top of the open-source **[VIper Framework](https://github.com/viper-community/viper)**, giving GTA VI PC players a 1-click experience across Darner, LARP, Clancy, ReVIctory, FoxHound, VIctory, VODKA, and Ocean Drive without ever modifying your game `.exe`.
 
-It gives GTA VI PC players a 1-click experience across Darner, LARP, Clancy, ReVIctory, FoxHound, VIctory, VODKA, and Ocean Drive — without ever modifying your game `.exe`:
+---
+
+# Is This The Project You Are Looking For?
+
+| Who you are | Where to go |
+|---|---|
+| **I am a player who wants to install VIper mods** | **This is the repo for you!** |
+| **I am a developer who wants to make VIper mods** | Visit the **[VIper Framework repo](https://github.com/viper-community/viper)** |
+
+---
+
+## Features
 
 - **60+ Mod Marketplace:** One-click install, Ed25519-signed index & SHA-256 verification, instant updates, and automatic rollback (`mods/.backups/`).
 - **In-Game Overlay (`F10` / `Ctrl+R`):** Install, toggle, configure, and hot-reload mods live without leaving the game (via `\\.\pipe\VIperCore-<pid>` IPC).
