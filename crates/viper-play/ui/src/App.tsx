@@ -19,6 +19,33 @@ import { Profiles } from "./Profiles";
 import { Changelog } from "./Changelog";
 import { GameFinder } from "./GameFinder";
 import { GAME_LANGUAGES, LANGUAGES, byCode, gameLanguageFor, getLanguage, resolveLanguage, setLanguage, t, tn, tx } from "./i18n";
+import {
+  countModSources,
+  countModStatuses,
+  hasInstalledModSettingsUi,
+  hasInstalledPendingUpdate,
+  hasStoreModSettingsUi,
+  isModUpdateAvailable,
+  isOfficialViperMod,
+  matchesModSource,
+  matchesModStatus,
+  partitionPendingUpdates,
+  semverCompare,
+  sortInstalledRows,
+  sortStoreMods,
+  wantsUpdate,
+  type MarketplaceSort,
+  type MarketplaceStatusFilter,
+  type ModSourceFilter,
+} from "./modFilters";
+export {
+  isOfficialViperMod,
+  semverCompare,
+  wantsUpdate,
+  type MarketplaceSort,
+  type MarketplaceStatusFilter,
+  type ModSourceFilter,
+};
 
 export type LauncherMode = "desktop" | "overlay";
 export type StepState = "todo" | "now" | "waiting" | "done" | "skipped" | "failed";
@@ -861,10 +888,6 @@ export function send(payload: Record<string, unknown>) {
   window.ipc?.postMessage(JSON.stringify(payload));
 }
 
-export type CreatorFilter = "all" | "official" | "community";
-export type MarketplaceStatusFilter = "all" | "favorites" | "installed" | "updates" | "not_installed";
-export type MarketplaceSort = "default" | "favorites" | "name" | "installed";
-
 const FAVORITE_MODS_STORAGE_KEY = "viper_favorite_mods";
 
 function loadFavoriteMods(): Set<string> {
@@ -927,54 +950,6 @@ function formatTagLabel(tag: string): string {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
-}
-
-/** SemVer precedence of `a` against `b` (-1, 0, 1), or null when either isn't SemVer. */
-export function semverCompare(a: string, b: string): number | null {
-  const re = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
-  const ma = re.exec(a.trim());
-  const mb = re.exec(b.trim());
-  if (!ma || !mb) return null;
-  for (let i = 1; i <= 3; i++) {
-    const d = Number(ma[i]) - Number(mb[i]);
-    if (d !== 0) return d < 0 ? -1 : 1;
-  }
-  const pa = ma[4];
-  const pb = mb[4];
-  if (!pa && !pb) return 0;
-  if (!pa) return 1; // a release is newer than its pre-releases
-  if (!pb) return -1;
-  const xa = pa.split(".");
-  const xb = pb.split(".");
-  for (let i = 0; i < Math.max(xa.length, xb.length); i++) {
-    if (xa[i] === undefined) return -1;
-    if (xb[i] === undefined) return 1;
-    const na = /^\d+$/.test(xa[i]);
-    const nb = /^\d+$/.test(xb[i]);
-    if (na && nb) {
-      const d = Number(xa[i]) - Number(xb[i]);
-      if (d !== 0) return d < 0 ? -1 : 1;
-    } else if (na !== nb) {
-      return na ? -1 : 1;
-    } else if (xa[i] !== xb[i]) {
-      return xa[i] < xb[i] ? -1 : 1;
-    }
-  }
-  return 0;
-}
-
-/**
- * Whether the catalog's `version` is an update for an installed copy at `installed`: strictly newer
- * when both are SemVer (a copy ahead of the store, like a launcher's bundled build, is never offered
- * a "downgrade update"); any difference for a label that isn't SemVer ("outdated").
- */
-export function wantsUpdate(installed: string, version: string): boolean {
-  const c = semverCompare(version, installed);
-  return c === null ? installed !== version : c > 0;
-}
-
-function isModUpdateAvailable(m: Pick<StoreModItem, "installed" | "version" | "compatible">): boolean {
-  return Boolean(m.installed && m.compatible && wantsUpdate(m.installed, m.version));
 }
 
 /**
@@ -1198,14 +1173,6 @@ function GithubContributeButton({
   );
 }
 
-const OFFICIAL_VIPER_AUTHORS = new Set([
-  "viper",
-  "viper team",
-  "viper community",
-  "official viper",
-  "viper official",
-]);
-
 function normalizeAuthor(author: AuthorInfo | string): { name: string; socials: [string, string][] } {
   if (typeof author === "string") {
     return { name: author, socials: [] };
@@ -1232,11 +1199,6 @@ function normalizeAuthors(mod: Pick<StoreModItem, "author" | "authors">): { name
     }
   }
   return { name, socials };
-}
-
-export function isOfficialViperMod(mod: Pick<StoreModItem, "author">): boolean {
-  const normalized = normalizeAuthor(mod.author).name.trim().toLowerCase().replace(/\s+/g, " ");
-  return OFFICIAL_VIPER_AUTHORS.has(normalized);
 }
 
 function formatSocialLabel(key: string): string {
@@ -1846,11 +1808,10 @@ export default function App() {
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [tab]);
-  const [creatorFilter, setCreatorFilter] = useState<CreatorFilter>("all");
+  const [sourceFilter, setSourceFilter] = useState<ModSourceFilter>("all");
   const [statusFilter, setStatusFilter] = useState<MarketplaceStatusFilter>("all");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<MarketplaceSort>("default");
-  const [frameworkFilter, setFrameworkFilter] = useState<"all" | "viper" | "vise" | "external">("all");
   const [favoriteMods, setFavoriteMods] = useState<Set<string>>(() => loadFavoriteMods());
   const toggleFavoriteMod = (id: string) => {
     setFavoriteMods((prev) => {
@@ -1869,8 +1830,7 @@ export default function App() {
   }, [hostFavorites ? hostFavorites.join("\u0000") : null]);
   const clearMarketplaceFilters = () => {
     setSearch("");
-    setCreatorFilter("all");
-    setFrameworkFilter("all");
+    setSourceFilter("all");
     setStatusFilter("all");
     setSelectedTag(null);
   };
@@ -3382,88 +3342,49 @@ export default function App() {
   );
   const filteredInstalled = useMemo(() => {
     const q = installedSearch.trim().toLowerCase();
-    if (!q) return installedRows;
-    return installedRows.filter(({ m, store }) =>
-      anyFieldMatches(q, [
-        m.displayName,
-        m.name,
-        m.file,
-        m.storeId,
-        ...(m.retired ?? []).map((r) => r.name),
-        ...(store ? storeModSearchFields(store, retiredNames) : []),
-      ])
-    );
+    const matched = !q
+      ? installedRows
+      : installedRows.filter(({ m, store }) =>
+          anyFieldMatches(q, [
+            m.displayName,
+            m.name,
+            m.file,
+            m.storeId,
+            ...(m.retired ?? []).map((r) => r.name),
+            ...(store ? storeModSearchFields(store, retiredNames) : []),
+          ])
+        );
+    return sortInstalledRows(matched);
   }, [installedRows, installedSearch, retiredNames]);
 
-  const creatorCounts = useMemo(() => {
-    let official = 0;
-    let community = 0;
-    for (const m of searchMatchedStore) {
-      if (isOfficialViperMod(m)) official++;
-      else community++;
-    }
-    return { all: searchMatchedStore.length, official, community };
-  }, [searchMatchedStore]);
+  const storeModHasPendingUpdate = useCallback(
+    (m: StoreModItem) => {
+      if (!m.installed) return false;
+      const local = state.installedMods.find((x) => x.storeId === m.id || x.file === m.file);
+      if (local?.pinned) return false;
+      if (local?.hasUpdate) return true;
+      const betaOptIn = Boolean(local?.betaOptIn ?? state.betaModsDefault ?? state.betaEnabled);
+      return isModUpdateAvailable(m, { pinned: false, betaOptIn });
+    },
+    [state.installedMods, state.betaModsDefault, state.betaEnabled]
+  );
 
-  const creatorMatchedStore = useMemo(() => {
-    const byCreator =
-      creatorFilter === "all"
-        ? searchMatchedStore
-        : creatorFilter === "official"
-          ? searchMatchedStore.filter(isOfficialViperMod)
-          : searchMatchedStore.filter((m) => !isOfficialViperMod(m));
-    if (frameworkFilter === "all") return byCreator;
-    return byCreator.filter((m) => {
-      const fw = (m.framework || "viper").trim().toLowerCase();
-      if (frameworkFilter === "vise") return fw === "vise";
-      if (frameworkFilter === "external") return fw === "external";
-      return fw !== "vise" && fw !== "external";
-    });
-  }, [searchMatchedStore, creatorFilter, frameworkFilter]);
+  const sourceCounts = useMemo(() => countModSources(searchMatchedStore), [searchMatchedStore]);
 
-  const frameworkCounts = useMemo(() => {
-    let viper = 0;
-    let vise = 0;
-    let external = 0;
-    for (const m of searchMatchedStore) {
-      const fw = (m.framework || "viper").trim().toLowerCase();
-      if (fw === "vise") vise++;
-      else if (fw === "external") external++;
-      else viper++;
-    }
-    return { all: searchMatchedStore.length, viper, vise, external };
-  }, [searchMatchedStore]);
+  const sourceMatchedStore = useMemo(
+    () => searchMatchedStore.filter((m) => matchesModSource(m, sourceFilter)),
+    [searchMatchedStore, sourceFilter]
+  );
 
-  const statusCounts = useMemo(() => {
-    let favorites = 0;
-    let installed = 0;
-    let updates = 0;
-    let not_installed = 0;
-    for (const m of creatorMatchedStore) {
-      if (favoriteMods.has(m.id)) favorites++;
-      if (m.installed) {
-        installed++;
-        if (isModUpdateAvailable(m)) updates++;
-      } else {
-        not_installed++;
-      }
-    }
-    return {
-      all: creatorMatchedStore.length,
-      favorites,
-      installed,
-      updates,
-      not_installed,
-    };
-  }, [creatorMatchedStore, favoriteMods]);
+  const statusCounts = useMemo(
+    () => countModStatuses(sourceMatchedStore, favoriteMods, storeModHasPendingUpdate),
+    [sourceMatchedStore, favoriteMods, storeModHasPendingUpdate]
+  );
 
-  const statusMatchedStore = useMemo(() => {
-    if (statusFilter === "all") return creatorMatchedStore;
-    if (statusFilter === "favorites") return creatorMatchedStore.filter((m) => favoriteMods.has(m.id));
-    if (statusFilter === "installed") return creatorMatchedStore.filter((m) => Boolean(m.installed));
-    if (statusFilter === "updates") return creatorMatchedStore.filter(isModUpdateAvailable);
-    return creatorMatchedStore.filter((m) => !m.installed);
-  }, [creatorMatchedStore, statusFilter, favoriteMods]);
+  const statusMatchedStore = useMemo(
+    () => sourceMatchedStore.filter((m) => matchesModStatus(m, statusFilter, favoriteMods, storeModHasPendingUpdate)),
+    [sourceMatchedStore, statusFilter, favoriteMods, storeModHasPendingUpdate]
+  );
 
   const availableTags = useMemo(() => {
     const catalogFreq = new Map<string, number>();
@@ -3499,41 +3420,27 @@ export default function App() {
       ? statusMatchedStore.filter((m) => normalizeModTags(m.tags).includes(selectedTag))
       : statusMatchedStore;
 
-    if (sortBy === "default") {
-      // Keep installable mods ahead of upcoming (unreleased minViperVersion) entries when browsing all mods.
-      if (frameworkFilter === "all") {
-        return tagMatched
-          .map((m, i) => ({ m, i, upcoming: isUpcomingViperRequirement(m, latestKnownLauncherVersion) ? 1 : 0 }))
-          .sort((a, b) => a.upcoming - b.upcoming || a.i - b.i)
-          .map(({ m }) => m);
-      }
-      return tagMatched;
-    }
+    return sortStoreMods(tagMatched, {
+      sortBy,
+      favoriteIds: favoriteMods,
+      hasPendingUpdate: storeModHasPendingUpdate,
+      isUpcoming: (m) => sourceFilter === "all" && isUpcomingViperRequirement(m, latestKnownLauncherVersion),
+      pinUpdatesFirst: true,
+    });
+  }, [statusMatchedStore, selectedTag, sortBy, favoriteMods, sourceFilter, latestKnownLauncherVersion, storeModHasPendingUpdate]);
 
-    return tagMatched
-      .map((m, i) => ({ m, i }))
-      .sort((a, b) => {
-        if (sortBy === "favorites") {
-          const fa = favoriteMods.has(a.m.id) ? 0 : 1;
-          const fb = favoriteMods.has(b.m.id) ? 0 : 1;
-          if (fa !== fb) return fa - fb;
-          return (b.m.downloads || 0) - (a.m.downloads || 0) || a.i - b.i;
-        }
-        if (sortBy === "name") {
-          return a.m.name.localeCompare(b.m.name, undefined, { sensitivity: "base" }) || a.i - b.i;
-        }
-        // "installed": updates first, then installed, then not installed
-        const rank = (m: StoreModItem) => (isModUpdateAvailable(m) ? 0 : m.installed ? 1 : 2);
-        const ra = rank(a.m);
-        const rb = rank(b.m);
-        if (ra !== rb) return ra - rb;
-        return (b.m.downloads || 0) - (a.m.downloads || 0) || a.i - b.i;
-      })
-      .map(({ m }) => m);
-  }, [statusMatchedStore, selectedTag, sortBy, favoriteMods, frameworkFilter, latestKnownLauncherVersion]);
+  const partitionedStore = useMemo(
+    () => partitionPendingUpdates(filteredStore, storeModHasPendingUpdate),
+    [filteredStore, storeModHasPendingUpdate]
+  );
+
+  const partitionedInstalled = useMemo(
+    () => partitionPendingUpdates(filteredInstalled, ({ m }) => hasInstalledPendingUpdate(m)),
+    [filteredInstalled]
+  );
 
   const hasActiveMarketplaceFilters = Boolean(
-    search.trim() || creatorFilter !== "all" || statusFilter !== "all" || selectedTag !== null
+    search.trim() || sourceFilter !== "all" || statusFilter !== "all" || selectedTag !== null
   );
 
   // A game started elsewhere: the launcher's own start-up text (find the game, press Play to start
@@ -5235,87 +5142,165 @@ export default function App() {
 
             <div ref={searchSentinelRef} className="marketplace-search-sentinel" aria-hidden="true" />
             <div className={`marketplace-search-bar install-mods-controls${searchStuck ? " is-stuck" : ""}`}>
-              <div className="marketplace-search-wrap install-mods-search">
-                <svg className="search-icon" viewBox="0 0 16 16" width="16" height="16" fill="none">
-                  <circle cx="7.2" cy="7.2" r="4.8" stroke="currentColor" strokeWidth="1.6" />
-                  <path d="M10.9 10.9L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                </svg>
-                <input
-                  type="text"
-                  className="marketplace-search-input"
-                  placeholder={t("app.marketplace.search.placeholder")}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape" && search) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setSearch("");
-                    }
-                  }}
-                />
-                {search && (
-                  <button
-                    type="button"
-                    className="search-clear"
-                    aria-label={t("app.common.clearSearch")}
-                    onClick={() => setSearch("")}
+              <div className="marketplace-controls-top">
+                <div className="marketplace-search-wrap">
+                  <svg className="search-icon" viewBox="0 0 16 16" width="16" height="16" fill="none">
+                    <circle cx="7.2" cy="7.2" r="4.8" stroke="currentColor" strokeWidth="1.6" />
+                    <path d="M10.9 10.9L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
+                  <input
+                    type="text"
+                    className="marketplace-search-input"
+                    placeholder={t("app.marketplace.search.placeholder")}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape" && search) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setSearch("");
+                      }
+                    }}
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      className="search-clear"
+                      aria-label={t("app.common.clearSearch")}
+                      onClick={() => setSearch("")}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+                <div className="marketplace-sort-wrap">
+                  <label className="sr-only" htmlFor="marketplace-sort-select">
+                    {t("app.marketplace.sort.label")}
+                  </label>
+                  <select
+                    id="marketplace-sort-select"
+                    className="marketplace-sort-select"
+                    aria-label={t("app.marketplace.sort.label")}
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as MarketplaceSort)}
                   >
-                    ×
-                  </button>
+                    <option value="default">{t("app.marketplace.sort.featured")}</option>
+                    <option value="favorites">{t("app.marketplace.sort.favorites")}</option>
+                    <option value="name">{t("app.marketplace.sort.name")}</option>
+                    <option value="installed">{t("app.marketplace.sort.installed")}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="marketplace-filter-row">
+                <div className="cl-filter-group marketplace-status-filter" role="tablist" aria-label={t("app.marketplace.statusFilter")}>
+                  {(
+                    [
+                      { id: "all", label: t("app.marketplace.status.all"), count: statusCounts.all, showCount: true },
+                      { id: "installed", label: t("app.status.installed"), count: statusCounts.installed, showCount: true },
+                      { id: "not_installed", label: t("app.marketplace.status.notInstalled"), count: statusCounts.not_installed, showCount: true },
+                      {
+                        id: "updates",
+                        label: t("app.marketplace.status.updates"),
+                        count: statusCounts.updates,
+                        showCount: statusCounts.updates > 0,
+                      },
+                      { id: "favorites", label: `★ ${t("app.marketplace.status.favorites")}`, count: statusCounts.favorites, showCount: true },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={statusFilter === opt.id}
+                      className={`cl-filter-pill ${opt.id === "favorites" ? "fav-filter-pill" : ""} ${
+                        opt.id === "updates" && opt.count > 0 ? "updates-filter-pill" : ""
+                      } ${statusFilter === opt.id ? "active" : ""}`}
+                      onClick={() => setStatusFilter(opt.id)}
+                    >
+                      {opt.label}
+                      {opt.showCount && <span className="cl-filter-count">{opt.count}</span>}
+                    </button>
+                  ))}
+                </div>
+
+                {visibleStoreMods.length > 0 && (
+                  <div className="marketplace-results-meta">
+                    <span className="marketplace-results-count">
+                      {tn("app.marketplace.showing", visibleStoreMods.length, { shown: filteredStore.length })}
+                    </span>
+                    {hasActiveMarketplaceFilters && (
+                      <button
+                        type="button"
+                        className="marketplace-clear-btn"
+                        onClick={clearMarketplaceFilters}
+                      >
+                        {t("app.marketplace.clearFilters")}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 
-              <div className="install-mods-categories" role="tablist" aria-label={t("app.marketplace.tagFilter")}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedTag === null && frameworkFilter === "all"}
-                  className={`marketplace-tag-pill ${selectedTag === null && frameworkFilter === "all" ? "active" : ""}`}
-                  onClick={() => {
-                    setSelectedTag(null);
-                    setFrameworkFilter("all");
-                    setStatusFilter("all");
-                    setCreatorFilter("all");
-                  }}
-                >
-                  All
-                </button>
-                {availableTags.map((tg) => (
-                  <button
-                    key={tg.tag}
-                    type="button"
-                    role="tab"
-                    aria-selected={selectedTag === tg.tag}
-                    className={`marketplace-tag-pill ${selectedTag === tg.tag ? "active" : ""}`}
-                    onClick={() => setSelectedTag(selectedTag === tg.tag ? null : tg.tag)}
-                  >
-                    {tg.label}
-                  </button>
-                ))}
-                {frameworkCounts.vise > 0 && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={frameworkFilter === "vise"}
-                    className={`marketplace-tag-pill ${frameworkFilter === "vise" ? "active" : ""}`}
-                    onClick={() => setFrameworkFilter(frameworkFilter === "vise" ? "all" : "vise")}
-                  >
-                    VISE
-                  </button>
-                )}
-                {frameworkCounts.external > 0 && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={frameworkFilter === "external"}
-                    className={`marketplace-tag-pill ${frameworkFilter === "external" ? "active" : ""}`}
-                    onClick={() => setFrameworkFilter(frameworkFilter === "external" ? "all" : "external")}
-                  >
-                    External
-                  </button>
-                )}
+              <div className="marketplace-source-row">
+                <div className="cl-filter-group marketplace-source-filter" role="tablist" aria-label={t("app.marketplace.creatorFilter")}>
+                  {(
+                    [
+                      { id: "all", label: "All Sources" },
+                      { id: "viper", label: "VIper" },
+                      { id: "community", label: t("app.marketplace.creator.community") },
+                      { id: "vise", label: "VISE" },
+                      { id: "external", label: "External" },
+                    ] as const
+                  ).map((opt) => {
+                    const count = sourceCounts[opt.id];
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={sourceFilter === opt.id}
+                        className={`cl-filter-pill ${sourceFilter === opt.id ? "active" : ""} ${
+                          count === 0 && sourceFilter !== opt.id ? "dimmed" : ""
+                        }`}
+                        onClick={() => setSourceFilter(opt.id)}
+                      >
+                        {opt.label}
+                        <span className="cl-filter-count">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              {availableTags.length > 0 && (
+                <div className="marketplace-tags-row install-mods-categories" role="tablist" aria-label={t("app.marketplace.tagFilter")}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedTag === null}
+                    className={`marketplace-tag-pill ${selectedTag === null ? "active" : ""}`}
+                    onClick={() => setSelectedTag(null)}
+                  >
+                    {t("app.marketplace.allTags")}
+                  </button>
+                  {availableTags.map((tg) => (
+                    <button
+                      key={tg.tag}
+                      type="button"
+                      role="tab"
+                      aria-selected={selectedTag === tg.tag}
+                      className={`marketplace-tag-pill ${selectedTag === tg.tag ? "active" : ""} ${
+                        tg.count === 0 && selectedTag !== tg.tag ? "dimmed" : ""
+                      }`}
+                      onClick={() => setSelectedTag(selectedTag === tg.tag ? null : tg.tag)}
+                    >
+                      {tg.label}
+                      <span className="marketplace-tag-count">{tg.count}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {state.storeError && (
@@ -5419,143 +5404,220 @@ export default function App() {
                   </button>
                 )}
               </div>
-            ) : (
-              <div className="mod-grid">
-                {filteredStore.map((m) => {
-                  const busy = state.storeBusyId === m.id;
-                  const needsUpdate = Boolean(m.installed && wantsUpdate(m.installed, m.version));
-                  const author = normalizeAuthors(m);
-                  const isFav = favoriteMods.has(m.id);
-                  const paid = paidMod(state.purchases, m.id);
-                  const local = m.installed
-                    ? state.installedMods.find((x) => x.storeId === m.id || x.file === m.file)
-                    : undefined;
-                  const statuses: ModStatus[] = [];
-                  const upcomingReq = isUpcomingViperRequirement(m, latestKnownLauncherVersion);
-                  if (upcomingReq) {
-                    statuses.push({
-                      kind: "upcoming",
-                      label: `Coming in v${m.minViperVersion}`,
-                      title: `Requires VIper v${m.minViperVersion} (upcoming release — not yet available to download)`,
-                    });
-                  }
-                  if (isMaintenanceRequired(m)) {
-                    statuses.push({ kind: "maintenance", label: t("app.status.maintenance"), title: t("app.status.maintenance.title") });
-                  }
-                  if (local) {
-                    statuses.push(...installedModStatuses(local, needsUpdate && !local.pinned));
-                  } else if (m.installed) {
-                    statuses.push(
-                      needsUpdate
-                        ? { kind: "update", label: t("app.status.update"), title: t("app.status.update.titleVersion", { version: m.version }) }
-                        : { kind: "installed", label: t("app.status.installed"), title: t("app.status.installedVersion", { version: m.installed }) }
-                    );
-                  }
-                  return (
-                    <article
-                      key={m.id}
-                      className={`mod-poster-card${upcomingReq ? " upcoming" : ""}`}
-                      onClick={() => setInspectStoreId(m.id)}
-                    >
-                      <div className="mod-poster-media">
-                        {m.thumbnailUrl ? (
-                          <img
-                            src={m.thumbnailUrl}
-                            alt={t("app.marketplace.thumbnailAlt", { mod: m.name })}
-                            loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.style.display = "none";
-                              const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
-                              if (fallback) fallback.style.display = "flex";
-                            }}
-                          />
-                        ) : null}
-                        <div
-                          className="mod-thumb-fallback"
-                          style={m.thumbnailUrl ? { display: "none" } : undefined}
-                        >
-                          <span className="mod-thumb-monogram">{modMonogram(m.name)}</span>
-                          <span className="mod-thumb-label">{m.id}</span>
+            ) : (() => {
+              const renderStoreCard = (m: StoreModItem) => {
+                const busy = state.storeBusyId === m.id;
+                const pendingUpdate = storeModHasPendingUpdate(m);
+                const author = normalizeAuthors(m);
+                const isFav = favoriteMods.has(m.id);
+                const paid = paidMod(state.purchases, m.id);
+                const local = m.installed
+                  ? state.installedMods.find((x) => x.storeId === m.id || x.file === m.file)
+                  : undefined;
+                const hasGui = hasStoreModSettingsUi(m, local);
+                const statuses: ModStatus[] = [];
+                const upcomingReq = isUpcomingViperRequirement(m, latestKnownLauncherVersion);
+                if (upcomingReq) {
+                  statuses.push({
+                    kind: "upcoming",
+                    label: `Coming in v${m.minViperVersion}`,
+                    title: `Requires VIper v${m.minViperVersion} (upcoming release — not yet available to download)`,
+                  });
+                }
+                if (isMaintenanceRequired(m)) {
+                  statuses.push({ kind: "maintenance", label: t("app.status.maintenance"), title: t("app.status.maintenance.title") });
+                }
+                if (local) {
+                  statuses.push(...installedModStatuses(local, pendingUpdate && !local.pinned));
+                } else if (m.installed) {
+                  statuses.push(
+                    pendingUpdate
+                      ? { kind: "update", label: t("app.status.update"), title: t("app.status.update.titleVersion", { version: m.version }) }
+                      : { kind: "installed", label: t("app.status.installed"), title: t("app.status.installedVersion", { version: m.installed }) }
+                  );
+                }
+                return (
+                  <article
+                    key={m.id}
+                    className={`mod-poster-card${upcomingReq ? " upcoming" : ""}${pendingUpdate ? " has-update" : ""}`}
+                    onClick={() => setInspectStoreId(m.id)}
+                  >
+                    <div className="mod-poster-media">
+                      {m.thumbnailUrl ? (
+                        <img
+                          src={m.thumbnailUrl}
+                          alt={t("app.marketplace.thumbnailAlt", { mod: m.name })}
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                            const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                            if (fallback) fallback.style.display = "flex";
+                          }}
+                        />
+                      ) : null}
+                      <div
+                        className="mod-thumb-fallback"
+                        style={m.thumbnailUrl ? { display: "none" } : undefined}
+                      >
+                        <span className="mod-thumb-monogram">{modMonogram(m.name)}</span>
+                        <span className="mod-thumb-label">{m.id}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className={`mod-fav-btn ${isFav ? "active" : ""}`}
+                        aria-pressed={isFav}
+                        aria-label={isFav ? t("app.marketplace.fav.removeMod", { mod: m.name }) : t("app.marketplace.fav.addMod", { mod: m.name })}
+                        title={isFav ? t("app.marketplace.fav.remove") : t("app.marketplace.fav.add")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavoriteMod(m.id);
+                        }}
+                      >
+                        {isFav ? "★" : "☆"}
+                      </button>
+                      <div className="mod-poster-top">
+                        <ModStatusPills statuses={statuses} />
+                      </div>
+                      {paid && (
+                        <div className="price-chip-slot">
+                          <PriceChip paid={paid} owned={ownsMod(state.purchases, m.id)} />
                         </div>
-                        <div className="mod-poster-top">
-                          {m.installed ? (
-                            <span className="installed-tag-pill">INSTALLED</span>
-                          ) : (
-                            <ModStatusPills statuses={statuses} />
+                      )}
+                      {!(isExternalMod(m) && !(m.downloads || 0)) && (
+                        <span
+                          className="dl-badge"
+                          title={tn("app.marketplace.downloads", m.downloads || 0)}
+                        >
+                          <DownloadIcon />
+                          {formatCount(m.downloads)}
+                        </span>
+                      )}
+                      <div className="mod-poster-scrim" />
+                    </div>
+                    <div className="mod-poster-footer">
+                      <div className="mod-poster-title-wrap">
+                        <h3>{m.name}</h3>
+                        <div className="mod-poster-author-row">
+                          <span className="mod-poster-author">{t("app.marketplace.byAuthor", { author: author.name })}</span>
+                          {isOfficialViperMod(m) && (
+                            <span className="official-badge" title={t("app.marketplace.official.title")}>
+                              {t("app.marketplace.official")}
+                            </span>
+                          )}
+                          {(m.framework || "viper").toLowerCase() === "vise" && (
+                            <span className="vise-framework-badge" title="VISE mod (managed automatically by VIper)">
+                              VISE
+                            </span>
+                          )}
+                          {isExternalMod(m) && (
+                            <span className="external-framework-badge" title="External mod (install directly from developer)">
+                              External
+                            </span>
+                          )}
+                          {hasGui && (
+                            <span className="gui-ready-badge" title="Includes custom Settings GUI">
+                              GUI
+                            </span>
                           )}
                         </div>
-                        {paid && (
-                          <div className="price-chip-slot">
-                            <PriceChip paid={paid} owned={ownsMod(state.purchases, m.id)} />
-                          </div>
-                        )}
-                        {!(isExternalMod(m) && !(m.downloads || 0)) && (
-                          <span
-                            className="dl-badge"
-                            title={tn("app.marketplace.downloads", m.downloads || 0)}
-                          >
-                            <DownloadIcon />
-                            {formatCount(m.downloads)}
-                          </span>
-                        )}
-                        <div className="mod-poster-scrim" />
+                        {(() => {
+                          const runtimes = normalizeModRuntimes(m);
+                          if (runtimes.length === 0) return null;
+                          const visible = runtimes.slice(0, 4);
+                          const extra = runtimes.length - visible.length;
+                          return (
+                            <div className="mod-poster-runtimes" aria-label="Compatible launchers">
+                              {visible.map((rt) => (
+                                <span
+                                  key={rt.id}
+                                  className="runtime-compat-pill"
+                                  title={`Compatible with ${rt.label}`}
+                                >
+                                  {rt.label}
+                                </span>
+                              ))}
+                              {extra > 0 && (
+                                <span
+                                  className="runtime-compat-pill runtime-compat-more"
+                                  title={runtimes.map((r) => r.label).join(", ")}
+                                >
+                                  +{extra}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
-                      <div className="mod-poster-footer">
-                        <div className="mod-poster-title-wrap">
-                          <h3>{m.name}</h3>
-                          <div className="mod-poster-author-row">
-                            <span className="mod-poster-author">{t("app.marketplace.byAuthor", { author: author.name })}</span>
-                            {isOfficialViperMod(m) && (
-                              <span className="official-badge" title={t("app.marketplace.official.title")}>
-                                {t("app.marketplace.official")}
-                              </span>
-                            )}
-                            {(m.framework || "viper").toLowerCase() === "vise" && (
-                              <span className="vise-framework-badge" title="VISE mod (managed automatically by VIper)">
-                                VISE
-                              </span>
-                            )}
-                            {isExternalMod(m) && (
-                              <span className="external-framework-badge" title="External mod (install directly from developer)">
-                                External
-                              </span>
-                            )}
-                          </div>
-                          {(() => {
-                            const runtimes = normalizeModRuntimes(m);
-                            if (runtimes.length === 0) return null;
-                            const visible = runtimes.slice(0, 4);
-                            const extra = runtimes.length - visible.length;
-                            return (
-                              <div className="mod-poster-runtimes" aria-label="Compatible launchers">
-                                {visible.map((rt) => (
-                                  <span
-                                    key={rt.id}
-                                    className="runtime-compat-pill"
-                                    title={`Compatible with ${rt.label}`}
-                                  >
-                                    {rt.label}
-                                  </span>
-                                ))}
-                                {extra > 0 && (
-                                  <span
-                                    className="runtime-compat-pill runtime-compat-more"
-                                    title={runtimes.map((r) => r.label).join(", ")}
-                                  >
-                                    +{extra}
-                                  </span>
-                                )}
-                              </div>
-                            );
-                          })()}
-                        </div>
+                      <div className="mod-poster-footer-actions">
+                        {pendingUpdate && !isExternalMod(m) && m.compatible && !upcomingReq && (
+                          <button
+                            type="button"
+                            className={`btn-play btn-xs mod-card-quick-update ${!state.gameDir ? "btn-needs-game" : ""}`}
+                            disabled={busy}
+                            aria-disabled={!state.gameDir}
+                            title={t("app.update.updateTo", { version: m.version })}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleStoreInstall(m.id);
+                            }}
+                          >
+                            {busy ? t("app.update.updating") : t("app.update.updateTo", { version: m.version })}
+                          </button>
+                        )}
                         <GithubContributeButton source={m.source} variant="compact" modName={m.name} />
                       </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
+                    </div>
+                  </article>
+                );
+              };
+
+              const showPinnedUpdates =
+                statusFilter !== "updates" && partitionedStore.updates.length > 0;
+
+              if (showPinnedUpdates) {
+                return (
+                  <div className="mod-updates-layout">
+                    <section className="mod-updates-section" aria-label={t("app.marketplace.status.updates")}>
+                      <div className="mod-updates-section-head">
+                        <div className="mod-updates-section-title">
+                          <span className="mod-status-pill status-update">
+                            <span className="mod-status-icon" aria-hidden="true">↑</span>
+                            {t("app.marketplace.status.updates")}
+                          </span>
+                          <span className="mod-updates-section-count">({partitionedStore.updates.length})</span>
+                        </div>
+                        <button
+                          type="button"
+                          className={`btn-play btn-xs ${!state.gameDir ? "btn-needs-game" : ""}`}
+                          aria-disabled={!state.gameDir}
+                          title={!state.gameDir ? t("app.gameDir.needed") : undefined}
+                          onClick={handleUpgradeAll}
+                        >
+                          {t("app.marketplace.updateAll")}
+                        </button>
+                      </div>
+                      <div className="mod-grid">
+                        {partitionedStore.updates.map(renderStoreCard)}
+                      </div>
+                    </section>
+                    {partitionedStore.rest.length > 0 && (
+                      <>
+                        <div className="mod-updates-section-divider" aria-hidden="true" />
+                        <div className="mod-grid">
+                          {partitionedStore.rest.map(renderStoreCard)}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="mod-grid">
+                  {filteredStore.map(renderStoreCard)}
+                </div>
+              );
+            })()}
 
             {inspectStoreId && (() => {
               const m = state.storeMods.find((x) => x.id === inspectStoreId);
@@ -6331,16 +6393,20 @@ export default function App() {
                         {t("app.common.clearSearch")}
                       </button>
                     </div>
-                  ) : (
-                  <div className="mod-hcard-grid">
-                    {filteredInstalled.map(({ m, store: storeMatch }) => {
+                  ) : (() => {
+                    const renderInstalledCard = ({ m, store: storeMatch }: { m: InstalledModItem; store: StoreModItem | undefined }) => {
                       const title = m.displayName || storeMatch?.name || m.name;
                       const thumbUrl = m.thumbnailUrl || storeMatch?.thumbnailUrl;
                       const versionLabel = m.storeVersion ? `v${m.storeVersion}` : "Local";
+                      const favId = m.storeId || storeMatch?.id || null;
+                      const isFav = Boolean(favId && favoriteMods.has(favId));
+                      const hasGui = hasInstalledModSettingsUi(m, storeMatch);
+                      const guiComingInUpdate = Boolean(!m.customUiHtml?.trim() && storeMatch?.uiUrl?.trim());
+                      const busy = Boolean(m.storeId && state.storeBusyId === m.storeId);
                       return (
                         <article
                           key={m.name}
-                          className={`mod-hcard ${!m.enabled ? "disabled" : ""}`}
+                          className={`mod-hcard ${!m.enabled ? "disabled" : ""}${hasInstalledPendingUpdate(m) ? " has-update" : ""}`}
                         >
                           <div className="mod-hcard-media" onClick={() => setSelectedMod(m.name)}>
                             {thumbUrl ? (
@@ -6367,13 +6433,44 @@ export default function App() {
                                 VISE{m.viseKind ? ` · .${m.viseKind}` : ""}
                               </span>
                             )}
-                            {m.hasUpdate && <span className="mod-hcard-update-tag">Update</span>}
+                            {m.replacedBy ? (
+                              <span className="mod-hcard-update-tag">Migrate</span>
+                            ) : m.hasUpdate ? (
+                              <span className="mod-hcard-update-tag">
+                                {m.latestVersion ? `↑ v${m.latestVersion}` : "Update"}
+                              </span>
+                            ) : null}
+                            {favId && (
+                              <button
+                                type="button"
+                                className={`mod-hcard-fav-btn ${isFav ? "active" : ""}`}
+                                aria-pressed={isFav}
+                                aria-label={isFav ? t("app.marketplace.fav.removeMod", { mod: title }) : t("app.marketplace.fav.addMod", { mod: title })}
+                                title={isFav ? t("app.marketplace.fav.remove") : t("app.marketplace.fav.add")}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleFavoriteMod(favId);
+                                }}
+                              >
+                                {isFav ? "★" : "☆"}
+                              </button>
+                            )}
                           </div>
 
                           <div className="mod-hcard-body">
                             <div className="mod-hcard-head">
                               <h3 className="mod-hcard-title" title={title}>{title}</h3>
-                              <span className="mod-hcard-version">{versionLabel}</span>
+                              <div className="mod-hcard-meta-row">
+                                <span className="mod-hcard-version">{versionLabel}</span>
+                                {hasGui && (
+                                  <span
+                                    className="gui-ready-badge"
+                                    title={guiComingInUpdate ? "Update includes custom Settings GUI" : "Includes custom Settings GUI"}
+                                  >
+                                    GUI
+                                  </span>
+                                )}
+                              </div>
                               {m.native && <span className="mod-native-note">{nativeNote()}</span>}
                             </div>
 
@@ -6394,6 +6491,30 @@ export default function App() {
                                 </label>
                               )}
                               <div className="mod-hcard-btns">
+                                {m.replacedBy && m.storeId ? (
+                                  <button
+                                    type="button"
+                                    className="btn-play btn-xs mod-hcard-update-btn"
+                                    disabled={busy}
+                                    title={t("app.installed.migrate.title", {
+                                      mod: m.replacedBy.name,
+                                      old: title,
+                                    })}
+                                    onClick={() => handleStoreMigrate(m.storeId!)}
+                                  >
+                                    {busy ? t("app.installed.migrating") : "Migrate"}
+                                  </button>
+                                ) : m.hasUpdate && m.storeId ? (
+                                  <button
+                                    type="button"
+                                    className="btn-play btn-xs mod-hcard-update-btn"
+                                    disabled={busy}
+                                    title={m.latestVersion ? t("app.update.updateTo", { version: m.latestVersion }) : t("app.status.update")}
+                                    onClick={() => handleStoreInstall(m.storeId!)}
+                                  >
+                                    {busy ? t("app.update.updating") : "Update"}
+                                  </button>
+                                ) : null}
                                 <button
                                   type="button"
                                   className="btn-ghost btn-xs mod-hcard-icon-btn"
@@ -6434,9 +6555,55 @@ export default function App() {
                           </div>
                         </article>
                       );
-                    })}
-                  </div>
-                  )}
+                    };
+
+                    if (partitionedInstalled.updates.length > 0) {
+                      const canUpgradeAll = partitionedInstalled.updates.some(({ m }) => m.hasUpdate);
+                      return (
+                        <div className="mod-updates-layout">
+                          <section className="mod-updates-section" aria-label={t("app.marketplace.status.updates")}>
+                            <div className="mod-updates-section-head">
+                              <div className="mod-updates-section-title">
+                                <span className="mod-status-pill status-update">
+                                  <span className="mod-status-icon" aria-hidden="true">↑</span>
+                                  {t("app.marketplace.status.updates")}
+                                </span>
+                                <span className="mod-updates-section-count">({partitionedInstalled.updates.length})</span>
+                              </div>
+                              {canUpgradeAll && (
+                                <button
+                                  type="button"
+                                  className={`btn-play btn-xs ${!state.gameDir ? "btn-needs-game" : ""}`}
+                                  aria-disabled={!state.gameDir}
+                                  title={!state.gameDir ? t("app.gameDir.needed") : undefined}
+                                  onClick={handleUpgradeAll}
+                                >
+                                  {t("app.marketplace.updateAll")}
+                                </button>
+                              )}
+                            </div>
+                            <div className="mod-hcard-grid">
+                              {partitionedInstalled.updates.map(renderInstalledCard)}
+                            </div>
+                          </section>
+                          {partitionedInstalled.rest.length > 0 && (
+                            <>
+                              <div className="mod-updates-section-divider" aria-hidden="true" />
+                              <div className="mod-hcard-grid">
+                                {partitionedInstalled.rest.map(renderInstalledCard)}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="mod-hcard-grid">
+                        {filteredInstalled.map(renderInstalledCard)}
+                      </div>
+                    );
+                  })()}
                   </>
                 )}
               </>
