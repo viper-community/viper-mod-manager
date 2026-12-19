@@ -1,10 +1,10 @@
 // Embeds the VIper Framework artifacts (viper_asi.dll, viper_core.dll, xinput1_4.dll,
-// version.dll, viper_hotload.dll, viper_trainer.dll, viper_kbm.dll, plus default config/UI HTML)
+// version.dll, viper_hotload.dll, viper_kbm.dll, plus the K&M UI HTML)
 // when present.
 //
 // Resolution order for each artifact:
 //   1. Explicit env var (VIPER_ASI_STUB, VIPER_ASI_CORE, VIPER_ASI_PROXY, VIPER_ASI_VERSION_PROXY,
-//      VIPER_DEFAULT_MOD, VIPER_HOT_LOADER, VIPER_KBM_MOD, VIPER_DEFAULT_CONFIG, ...).
+//      VIPER_HOT_LOADER, VIPER_KBM_MOD, ...).
 //   2. VIPER_FRAMEWORK_DIR (e.g. populated in CI from the pinned viper-community/viper release).
 //   3. Local sibling checkout ../viper-framework/dist (and ../viper-framework/mods/examples/...).
 use std::path::{Path, PathBuf};
@@ -65,27 +65,6 @@ fn main() {
         chosen
     };
 
-    // Default trainer mod
-    let trainer_path = resolve(
-        "VIPER_DEFAULT_MOD",
-        "viper_trainer.dll",
-        "mods/examples/trainer/target/x86_64-pc-windows-msvc/release/viper_trainer.dll",
-    );
-    let trainer_toml = sibling_fw.join("mods/examples/trainer/Cargo.toml");
-    println!("cargo::rerun-if-env-changed=VIPER_DEFAULT_MOD_VERSION");
-    println!("cargo::rerun-if-changed={}", trainer_toml.display());
-    println!("cargo::rustc-check-cfg=cfg(viper_default_mod)");
-    if trainer_path.exists() {
-        println!("cargo::rustc-cfg=viper_default_mod");
-        println!("cargo::rustc-env=VIPER_DEFAULT_MOD_PATH={}", trainer_path.canonicalize().unwrap().display());
-        let ver = std::env::var("VIPER_DEFAULT_MOD_VERSION")
-            .ok()
-            .filter(|v| !v.trim().is_empty())
-            .or_else(|| read_package_version(&trainer_toml))
-            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
-        println!("cargo::rustc-env=VIPER_DEFAULT_MOD_VERSION={ver}");
-    }
-
     // Hot-reload host
     let hot = resolve(
         "VIPER_HOT_LOADER",
@@ -111,22 +90,6 @@ fn main() {
             println!("cargo::rustc-cfg={cfg}");
             println!("cargo::rustc-env={env_name}_PATH={}", p.canonicalize().unwrap().display());
         }
-    }
-
-    // Default viper.toml config
-    let config = resolve("VIPER_DEFAULT_CONFIG", "viper.toml", "mods/examples/trainer/viper.toml");
-    println!("cargo::rustc-check-cfg=cfg(viper_default_config)");
-    if config.exists() {
-        println!("cargo::rustc-cfg=viper_default_config");
-        println!("cargo::rustc-env=VIPER_DEFAULT_CONFIG_PATH={}", config.canonicalize().unwrap().display());
-    }
-
-    // Default trainer UI HTML
-    let trainer_ui = resolve("VIPER_DEFAULT_TRAINER_UI", "viper_trainer.ui.html", "mods/examples/trainer/viper_trainer.ui.html");
-    println!("cargo::rustc-check-cfg=cfg(viper_default_trainer_ui)");
-    if trainer_ui.exists() {
-        println!("cargo::rustc-cfg=viper_default_trainer_ui");
-        println!("cargo::rustc-env=VIPER_DEFAULT_TRAINER_UI_PATH={}", trainer_ui.canonicalize().unwrap().display());
     }
 
     // Built-in semantic K&M mod + settings UI

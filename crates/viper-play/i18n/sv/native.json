@@ -222,7 +222,6 @@
   "native.store.allUpToDate": "Alla moddar är uppdaterade",
   "native.store.badCatalog": "marknadskatalog: {error}",
   "native.store.catalogAndIndexFailed": "{error}; det signerade butiksindexet på speglarna misslyckades också: {indexError}",
-  "native.store.couldNotUpdate": "Kunde inte uppdatera {name}: {error}",
   "native.store.installFailed": "Installationen misslyckades: {error} ({storeError})",
   "native.store.installed": "Installerade {name} v{version}",
   "native.store.installedId": "Installerade {id}",
@@ -294,8 +293,8 @@
   "native.runtimes.findTitle": "Hitta programmet för din körmiljö (.exe)",
   "native.runtimes.added": "{runtime} tillagd: VIper laddas in i den från nästa start.",
   "native.notice.loaded": {
-    "one": "VIper laddat · {count} mod · F4 för menyn",
-    "other": "VIper laddat · {count} moddar · F4 för menyn"
+    "one": "VIper laddat · {count} mod",
+    "other": "VIper laddat · {count} moddar"
   },
   "native.picker.selectGameFolder": "VIper: välj spelmappen",
   "native.game.notFoundIn": "Ingen spel-exe som stöds hittades i {path}. Välj mappen med game_scarlett_master.exe eller själva .exe-filen.",

@@ -18,7 +18,7 @@
 #   ./scripts/publish-mod.sh --id <id> --version <ver> --dll <path> [options]
 #
 # Required:
-#   --id <id>               Catalog mod id (e.g. default-mod, character-swap)
+#   --id <id>               Catalog mod id (e.g. waypoint, character-swap)
 #   --version <ver>         Semver/version string (e.g. 0.2.31)
 #   --dll <path>            Path to compiled x64 mod .dll on disk
 #

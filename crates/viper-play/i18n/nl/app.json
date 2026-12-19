@@ -415,8 +415,8 @@
   },
   "app.running.unsupported": "Draait via {runtime} · deze spelversie wordt niet door VIper ondersteund; het spel draait zonder mods",
   "app.hero.activeModsLoader": {
-    "one": "Actieve mods: {count}. Ze laden in je eigen runtime; je spelbestanden blijven onaangeroerd. Druk in het spel op {keys} of {altKey} voor de VIper Trainer.",
-    "other": "Actieve mods: {count}. Ze laden in je eigen runtime; je spelbestanden blijven onaangeroerd. Druk in het spel op {keys} of {altKey} voor de VIper Trainer."
+    "one": "Actieve mods: {count}. Ze laden in je eigen runtime; je spelbestanden blijven onaangeroerd.",
+    "other": "Actieve mods: {count}. Ze laden in je eigen runtime; je spelbestanden blijven onaangeroerd."
   },
   "app.attach.held": "De game wacht op je: druk op Spelen als je klaar bent.",
   "app.attach.running": "De game draait. Spelen haalt hem naar voren.",

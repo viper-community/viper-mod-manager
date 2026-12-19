@@ -415,8 +415,8 @@
   },
   "app.running.unsupported": "Fut innen: {runtime} · a VIper nem támogatja ezt a játékverziót; a játék modok nélkül fut",
   "app.hero.activeModsLoader": {
-    "one": "Aktív modok: {count}. A saját futtatókörnyezetedbe töltődnek; a játékfájlok érintetlenek maradnak. A VIper Trainerhez nyomd meg a játékban a(z) {keys} vagy {altKey} billentyűt.",
-    "other": "Aktív modok: {count}. A saját futtatókörnyezetedbe töltődnek; a játékfájlok érintetlenek maradnak. A VIper Trainerhez nyomd meg a játékban a(z) {keys} vagy {altKey} billentyűt."
+    "one": "Aktív modok: {count}. A saját futtatókörnyezetedbe töltődnek; a játékfájlok érintetlenek maradnak.",
+    "other": "Aktív modok: {count}. A saját futtatókörnyezetedbe töltődnek; a játékfájlok érintetlenek maradnak."
   },
   "app.attach.held": "A játék rád vár: nyomd meg a Játék gombot, ha készen állsz.",
   "app.attach.running": "A játék fut. A Játék gomb előtérbe hozza.",

@@ -409,7 +409,7 @@
   },
   "app.running.unsupported": "Đang chạy từ {runtime} · VIper không hỗ trợ phiên bản trò chơi này; trò chơi chạy không có mod",
   "app.hero.activeModsLoader": {
-    "other": "Số mod đang bật: {count}. Chúng được nạp vào runtime của bạn; tệp trò chơi vẫn nguyên vẹn. Nhấn {keys} hoặc {altKey} trong trò chơi để mở VIper Trainer."
+    "other": "Số mod đang bật: {count}. Chúng được nạp vào runtime của bạn; tệp trò chơi vẫn nguyên vẹn."
   },
   "app.attach.held": "Game đang chờ bạn: nhấn Chơi khi bạn sẵn sàng.",
   "app.attach.running": "Game đang chạy. Chơi sẽ đưa nó lên trước.",

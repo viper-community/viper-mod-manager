@@ -427,10 +427,10 @@
   },
   "app.running.unsupported": "Uruchomiono z {runtime} · VIper nie obsługuje tej wersji gry; gra działa bez modów",
   "app.hero.activeModsLoader": {
-    "one": "Aktywne mody: {count}. Wczytują się do Twojego własnego środowiska; pliki gry pozostają nietknięte. Naciśnij w grze {keys} lub {altKey}, aby otworzyć VIper Trainer.",
-    "few": "Aktywne mody: {count}. Wczytują się do Twojego własnego środowiska; pliki gry pozostają nietknięte. Naciśnij w grze {keys} lub {altKey}, aby otworzyć VIper Trainer.",
-    "many": "Aktywne mody: {count}. Wczytują się do Twojego własnego środowiska; pliki gry pozostają nietknięte. Naciśnij w grze {keys} lub {altKey}, aby otworzyć VIper Trainer.",
-    "other": "Aktywne mody: {count}. Wczytują się do Twojego własnego środowiska; pliki gry pozostają nietknięte. Naciśnij w grze {keys} lub {altKey}, aby otworzyć VIper Trainer."
+    "one": "Aktywne mody: {count}. Wczytują się do Twojego własnego środowiska; pliki gry pozostają nietknięte.",
+    "few": "Aktywne mody: {count}. Wczytują się do Twojego własnego środowiska; pliki gry pozostają nietknięte.",
+    "many": "Aktywne mody: {count}. Wczytują się do Twojego własnego środowiska; pliki gry pozostają nietknięte.",
+    "other": "Aktywne mody: {count}. Wczytują się do Twojego własnego środowiska; pliki gry pozostają nietknięte."
   },
   "app.attach.held": "Gra na Ciebie czeka: naciśnij Graj, gdy będziesz gotowy.",
   "app.attach.running": "Gra działa. Graj przenosi ją na pierwszy plan.",

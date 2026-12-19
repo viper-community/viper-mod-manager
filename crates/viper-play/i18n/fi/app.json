@@ -415,8 +415,8 @@
   },
   "app.running.unsupported": "Käynnissä ajoympäristöstä {runtime} · VIper ei tue tätä peliversiota; peli toimii ilman modeja",
   "app.hero.activeModsLoader": {
-    "one": "Aktiivisia modeja: {count}. Ne latautuvat omaan ajoympäristöösi; pelitiedostosi pysyvät koskemattomina. Paina pelissä {keys} tai {altKey} avataksesi VIper Trainerin.",
-    "other": "Aktiivisia modeja: {count}. Ne latautuvat omaan ajoympäristöösi; pelitiedostosi pysyvät koskemattomina. Paina pelissä {keys} tai {altKey} avataksesi VIper Trainerin."
+    "one": "Aktiivisia modeja: {count}. Ne latautuvat omaan ajoympäristöösi; pelitiedostosi pysyvät koskemattomina.",
+    "other": "Aktiivisia modeja: {count}. Ne latautuvat omaan ajoympäristöösi; pelitiedostosi pysyvät koskemattomina."
   },
   "app.attach.held": "Peli odottaa sinua: paina Pelaa, kun olet valmis.",
   "app.attach.running": "Peli on käynnissä. Pelaa tuo sen etualalle.",

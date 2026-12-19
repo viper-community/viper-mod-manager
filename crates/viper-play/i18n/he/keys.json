@@ -1,21 +1,9 @@
 {
   "keys.title": "שיוך מקשים",
-  "keys.subtitle": "סקירה של מה שכל מקש עושה במשחק. {trainerKeys} פותח את הטריינר של מוד ברירת המחדל; מודים שהופעלו לאחרונה מקבלים אוטומטית את מקש ה-{menuRange} הפנוי הבא עבור כפתור תפריט המוד שלהם.",
   "keys.filter.clear": "ניקוי הסינון ({key})",
   "keys.autoAssign": "שיוך אוטומטי של מקשים פנויים",
   "keys.capture.f1Reserved": "F1 שמור לשכבת התצוגה של VIctory במשחק. לחצו על מקש אחר או Esc לביטול.",
-  "keys.action.spawnVehicle": "זימון רכב",
-  "keys.action.giveWeapons": "קבלת נשק",
-  "keys.action.clearWanted": "ניקוי רמת מבוקשות",
-  "keys.action.neverWanted": "אף פעם לא מבוקש",
-  "keys.action.invincible": "החלפת מצב חסינות",
-  "keys.action.spawnCompanion": "זימון מלווה",
-  "keys.action.spawnProp": "זימון חפץ",
-  "keys.action.teleportWaypoint": "שיגור לנקודת הציון",
-  "keys.action.inspect": "בדיקת הסביבה",
-  "keys.action.look": "מבט קדימה",
   "keys.tag.modMenu": "תפריט מוד",
-  "keys.tag.trainerMenu": "תפריט טריינר",
   "keys.tag.disabled": "מושבת",
   "keys.tag.conflict": "התנגשות",
   "keys.bind.title": "לחצו ואז הקישו על מקש או צירוף כלשהו (Esc לביטול)",
@@ -54,17 +42,5 @@
   },
   "keys.menus.title": "כפתורי תפריטי מודים",
   "keys.menus.hint": "פעולת {action} אחידה לכל מוד מותקן",
-  "keys.menus.empty": "עדיין לא הותקנו מודים.",
-  "keys.optional.title": "מקשי קיצור אופציונליים ומותאמים",
-  "keys.optional.hint": "פעולות פשוטות לא משויכות כברירת מחדל, כדי ש-{range} יישארו פנויים לתפריטי מודים",
-  "keys.optional.show": {
-    "one": "הצגת פעולה מהירה אחת לא משויכת של מוד ברירת המחדל",
-    "two": "הצגת שתי פעולות מהירות לא משויכות של מוד ברירת המחדל",
-    "other": "הצגת {count} פעולות מהירות לא משויכות של מוד ברירת המחדל"
-  },
-  "keys.optional.hide": {
-    "one": "הסתרת פעולה מהירה אחת לא משויכת של מוד ברירת המחדל",
-    "two": "הסתרת שתי פעולות מהירות לא משויכות של מוד ברירת המחדל",
-    "other": "הסתרת {count} פעולות מהירות לא משויכות של מוד ברירת המחדל"
-  }
+  "keys.menus.empty": "עדיין לא הותקנו מודים."
 }

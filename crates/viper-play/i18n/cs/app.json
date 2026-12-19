@@ -421,9 +421,9 @@
   },
   "app.running.unsupported": "Běží z {runtime} · VIper tuto verzi hry nepodporuje; hra běží bez modů",
   "app.hero.activeModsLoader": {
-    "one": "Aktivní mody: {count}. Načítají se do vašeho vlastního prostředí; soubory hry zůstávají nedotčené. Stiskněte ve hře {keys} nebo {altKey} pro VIper Trainer.",
-    "few": "Aktivní mody: {count}. Načítají se do vašeho vlastního prostředí; soubory hry zůstávají nedotčené. Stiskněte ve hře {keys} nebo {altKey} pro VIper Trainer.",
-    "other": "Aktivní mody: {count}. Načítají se do vašeho vlastního prostředí; soubory hry zůstávají nedotčené. Stiskněte ve hře {keys} nebo {altKey} pro VIper Trainer."
+    "one": "Aktivní mody: {count}. Načítají se do vašeho vlastního prostředí; soubory hry zůstávají nedotčené.",
+    "few": "Aktivní mody: {count}. Načítají se do vašeho vlastního prostředí; soubory hry zůstávají nedotčené.",
+    "other": "Aktivní mody: {count}. Načítají se do vašeho vlastního prostředí; soubory hry zůstávají nedotčené."
   },
   "app.attach.held": "Hra na vás čeká: až budete připraveni, stiskněte Hrát.",
   "app.attach.running": "Hra běží. Hrát ji přenese do popředí.",

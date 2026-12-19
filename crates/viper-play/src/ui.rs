@@ -237,7 +237,7 @@ fn ui_page_response() -> wry::http::Response<std::borrow::Cow<'static, [u8]>> {
         .expect("static response")
 }
 
-/// Default Mod Marketplace catalog URL (fallback if signed store-v1.toml is unavailable).
+/// Mod Marketplace catalog URL (fallback if signed store-v1.toml is unavailable).
 const MARKETPLACE_JSON_URL: &str = "https://viper-mods.com/mods.json";
 /// Mod Suggestions upload endpoint (uploads under "Suggestion" tag, hidden from users).
 const SUGGESTIONS_URL: &str = "https://viper-mods.com/suggestions";
@@ -1676,9 +1676,7 @@ fn io_failed(message: String, err: &std::io::Error) -> String {
 }
 
 fn default_display_name(stem: &str) -> String {
-    if stem.eq_ignore_ascii_case("viper_trainer") {
-        "Default Mod".to_string()
-    } else if stem.eq_ignore_ascii_case("viper_model_replacement") {
+    if stem.eq_ignore_ascii_case("viper_model_replacement") {
         "Model Swapper".to_string()
     } else {
         stem.to_string()
@@ -2641,16 +2639,6 @@ fn mark_installed(game_dir: &Path, mods: &mut [UiStoreMod]) {
                 // The store's `viper_kbm.dll` is a separate fork that shares the file name. VIper's
                 // own K&M copy is not an installed copy of it, so it is not offered as its update.
                 m.installed = None;
-            } else if let Some(v) = viper_patch::mods::built_in_version(game_dir, &m.file).filter(|v| {
-                // Same version from this file's own Marketplace record: republished in place, so
-                // fall through to `-old` below. Otherwise it is VIper's own (bundled) copy.
-                let from_record = mp_state.installed.get(&m.id).is_some_and(|r| {
-                    disk_sha.as_deref().is_some_and(|h| h.eq_ignore_ascii_case(&r.sha256))
-                });
-                *v != m.version || !from_record
-            }) {
-                // VIper's own copy of a built-in mod (e.g. the trainer bundled with this launcher).
-                m.installed = Some(v);
             } else if let Some(ver) = mp_state
                 .installed
                 .get(&m.id)
@@ -2793,30 +2781,40 @@ fn spawn_vise_sync(hwnd: HWND, force: bool) {
     });
 }
 
-/// Fetches the store version of the built-in F4 trainer (`default-mod`) when it is newer than VIper's
-/// own copy in the mods folder, without waiting for an Update click: the copy bundled with the
-/// launcher must not hold players back from a store release. The built-in K&M mod is never
-/// auto-updated. A player's own build or a disabled copy is never touched (see `viper_patch::mods::wants_built_in_store_update`). Each
-/// `id@version` is tried once per session, so a failing download cannot loop.
-fn auto_update_built_ins(hwnd: HWND, game_dir: &Path, catalog: &[UiStoreMod]) {
+/// Installs the default store mods (`viper_patch::default_mods`) a VIper folder has not had yet,
+/// through the ordinary store install, once the catalog is known. A mod the player already has is
+/// only recorded; one installed here is recorded on success, so removing or switching it off later
+/// never brings it back. A catalog entry that is missing, incompatible, replaced or has no download
+/// is skipped without a record (tried again on a later start). Each id is tried once per session,
+/// so a failing download cannot loop; a failure is not recorded, so the next start tries again.
+fn install_default_mods(hwnd: HWND, game_dir: &Path, catalog: &[UiStoreMod]) {
     static TRIED: Mutex<Vec<String>> = Mutex::new(Vec::new());
-    let due: Vec<UiStoreMod> = catalog
-        .iter()
-        .filter(|m| m.compatible && m.superseded_by.is_none() && !m.url.is_empty() && !m.sha256.is_empty())
-        .filter(|m| viper_patch::mods::wants_built_in_store_update(game_dir, &m.file, &m.version))
-        .filter(|m| viper_patch::rollback::pinned(game_dir, &m.file).is_none())
-        .filter(|m| {
-            let key = format!("{}@{}", m.id, m.version);
-            let mut tried = TRIED.lock().unwrap_or_else(|e| e.into_inner());
-            if tried.contains(&key) {
-                false
-            } else {
-                tried.push(key);
-                true
+    let mut due = Vec::new();
+    for id in viper_patch::default_mods::pending(game_dir) {
+        let Some(m) = catalog.iter().find(|m| m.id == id) else { continue };
+        if m.installed.is_some() {
+            let _ = viper_patch::default_mods::record(game_dir, id);
+            continue;
+        }
+        if !m.compatible || m.superseded_by.is_some() || m.is_external() || m.url.is_empty() || m.sha256.is_empty() {
+            continue;
+        }
+        if m.is_vise() {
+            let ext_dirs: Vec<PathBuf> = detect_external_vise_for_home(game_dir)
+                .into_iter()
+                .flat_map(|e| [e.plugins_dir, e.scripts_dir])
+                .collect();
+            if viper_patch::default_mods::is_present_unmanaged(game_dir, id, &ext_dirs) {
+                let _ = viper_patch::default_mods::record(game_dir, id);
+                continue;
             }
-        })
-        .cloned()
-        .collect();
+        }
+        let mut tried = TRIED.lock().unwrap_or_else(|e| e.into_inner());
+        if !tried.iter().any(|t| t == id) {
+            tried.push(id.to_string());
+            due.push(m.clone());
+        }
+    }
     if due.is_empty() {
         return;
     }
@@ -2827,8 +2825,11 @@ fn auto_update_built_ins(hwnd: HWND, game_dir: &Path, catalog: &[UiStoreMod]) {
         let mut err = None;
         for m in &due {
             match install_from_cloudflare(&dir, &m.id, Some(m.clone())) {
-                Ok(msg) => done.push(msg),
-                Err(e) => err = Some(tr!("native.store.couldNotUpdate", name = m.name, error = e)),
+                Ok(msg) => {
+                    let _ = viper_patch::default_mods::record(&dir, &m.id);
+                    done.push(msg);
+                }
+                Err(e) => err = Some(tr!("native.account.installFailed", error = e)),
             }
         }
         let toast = err.or_else(|| (!done.is_empty()).then(|| done.join(", ")));
@@ -6873,7 +6874,7 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                             s.store_error = None;
                             if let Some(dir) = Some(mods_base()) {
                                 s.installed_mods = scan_installed_mods(&dir, &s.store_mods);
-                                auto_update_built_ins(hwnd, &dir, &s.store_mods);
+                                install_default_mods(hwnd, &dir, &s.store_mods);
                                 // Told once: "Partner Slap is now part of Partner Interactions: ..."
                                 let notices = viper_patch::store::take_notices(&dir);
                                 if !notices.is_empty() {

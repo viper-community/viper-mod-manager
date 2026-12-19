@@ -224,7 +224,6 @@
   "native.store.allUpToDate": "כל המודים מעודכנים",
   "native.store.badCatalog": "קטלוג החנות: {error}",
   "native.store.catalogAndIndexFailed": "{error}; גם האינדקס החתום של החנות בשרתי המראה נכשל: {indexError}",
-  "native.store.couldNotUpdate": "לא ניתן לעדכן את {name}: {error}",
   "native.store.installFailed": "ההתקנה נכשלה: {error} ({storeError})",
   "native.store.installed": "{name} v{version} הותקן",
   "native.store.installedId": "{id} הותקן",
@@ -300,9 +299,9 @@
   "native.runtimes.findTitle": "מצא את תוכנית סביבת ההרצה שלך (.exe)",
   "native.runtimes.added": "{runtime} נוספה: VIper ייטען אליה מההפעלה הבאה.",
   "native.notice.loaded": {
-    "one": "VIper נטען · מודים: {count} · F4 לתפריט",
-    "two": "VIper נטען · מודים: {count} · F4 לתפריט",
-    "other": "VIper נטען · מודים: {count} · F4 לתפריט"
+    "one": "VIper נטען · מודים: {count}",
+    "two": "VIper נטען · מודים: {count}",
+    "other": "VIper נטען · מודים: {count}"
   },
   "native.picker.selectGameFolder": "VIper: בחירת תיקיית המשחק",
   "native.game.notFoundIn": "לא נמצא קובץ exe נתמך של המשחק ב-{path}. בחר את התיקייה שבה נמצא game_scarlett_master.exe, או את קובץ ה-‎.exe עצמו.",

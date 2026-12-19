@@ -19,7 +19,7 @@
 
 ---
 
-**VIper Mod Manager** 是基于开源 **[VIper Framework](https://github.com/viper-community/viper)** 构建的免费 **GTA VI (GTA 6) PC 模组管理器与游戏内浮层（`F10` / `Ctrl+R`）**，内置 **216+ 经验证的免费模组商店**、内置 `F4` 修改器（Trainer）、统一存档管理、性能模式与 29 种语言界面（含简体中文）。支持 **Darner、LARP、Clancy、ReVIctory、FoxHound、VIctory、VODKA、Ocean Drive** 及 **VISE 共存**，完全不修改原版游戏 `.exe`。
+**VIper Mod Manager** 是基于开源 **[VIper Framework](https://github.com/viper-community/viper)** 构建的免费 **GTA VI (GTA 6) PC 模组管理器与游戏内浮层（`F10` / `Ctrl+R`）**，内置 **216+ 经验证的免费模组商店**、默认安装的 Kerosene `F7` 模组菜单、统一存档管理、性能模式与 29 种语言界面（含简体中文）。支持 **Darner、LARP、Clancy、ReVIctory、FoxHound、VIctory、VODKA、Ocean Drive** 及 **VISE 共存**，完全不修改原版游戏 `.exe`。
 
 ## 核心特性
 
@@ -31,7 +31,7 @@
 
 1. 从 **[viper-mods.com/download](https://viper-mods.com/download)** 或 **[Releases](https://github.com/viper-community/viper-mod-manager/releases/latest)** 下载 **`viper-mod-manager.zip`** 并解压。
 2. 双击 **`install.bat`**（无需管理员权限），自动下载校验并配置所有已安装的运行环境。
-3. 正常启动 GTA VI，按 **`F4`** 打开内置修改器，或按 **`F10` / `Ctrl+R`** 打开游戏内 VIper 模组管理器。
+3. 正常启动 GTA VI，按 **`F7`** 打开 Kerosene，或按 **`F10` / `Ctrl+R`** 打开游戏内 VIper 模组管理器。
 
 ---
 

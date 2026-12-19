@@ -220,7 +220,6 @@
   "native.store.allUpToDate": "모든 모드가 최신입니다",
   "native.store.badCatalog": "마켓플레이스 카탈로그: {error}",
   "native.store.catalogAndIndexFailed": "{error}; 미러의 서명된 스토어 인덱스도 실패했습니다: {indexError}",
-  "native.store.couldNotUpdate": "{name}을(를) 업데이트할 수 없습니다: {error}",
   "native.store.installFailed": "설치 실패: {error} ({storeError})",
   "native.store.installed": "{name} v{version} 설치됨",
   "native.store.installedId": "{id} 설치됨",
@@ -288,7 +287,7 @@
   "native.runtimes.findTitle": "런타임 프로그램(.exe)을 찾으세요",
   "native.runtimes.added": "{runtime} 추가됨: 다음 시작부터 VIper가 로드됩니다.",
   "native.notice.loaded": {
-    "other": "VIper 로드됨 · 모드 {count}개 · F4로 메뉴"
+    "other": "VIper 로드됨 · 모드 {count}개"
   },
   "native.picker.selectGameFolder": "VIper: 게임 폴더 선택",
   "native.game.notFoundIn": "{path}에서 지원되는 게임 exe를 찾지 못했습니다. game_scarlett_master.exe가 있는 폴더나 .exe 파일 자체를 선택하세요.",

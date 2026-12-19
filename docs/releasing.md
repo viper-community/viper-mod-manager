@@ -75,9 +75,11 @@ offered so far (to stop a bad one spreading) reaches only copies older than it: 
 downgraded, so copies that took the bad one need a newer fix. `GH` names the `gh` command to use and
 `VIPER_REPO` the repository.
 
-The trainer is built into `viper.exe`, which copies it to `mods/viper_trainer.dll` on the first
-start. After an update, that copy is replaced with the new built-in trainer while it is still the
-untouched copy VIper put there; a trainer the player replaced or deleted is left alone.
+The Keyboard & Mouse mod is built into `viper.exe`, which copies it to `mods/viper_kbm.dll` on the
+first start. After an update, that copy is replaced with the new built-in one while it is still the
+untouched copy VIper put there; a copy the player replaced or switched off is left alone. The store
+mods in `DEFAULT_STORE_MODS` (`crates/viper-patch/src/default_mods.rs`, Kerosene) are installed from
+the store once per VIper folder; one the player removes later is not installed again.
 
 ## Expiry
 

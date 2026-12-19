@@ -415,8 +415,8 @@
   },
   "app.running.unsupported": "{runtime} üzerinden çalışıyor · bu oyun sürümü VIper tarafından desteklenmiyor; oyun modsuz çalışıyor",
   "app.hero.activeModsLoader": {
-    "one": "Etkin mod: {count}. Kendi çalışma ortamınıza yüklenirler; oyun dosyalarınız değişmez. VIper Trainer için oyunda {keys} veya {altKey} tuşuna basın.",
-    "other": "Etkin mod: {count}. Kendi çalışma ortamınıza yüklenirler; oyun dosyalarınız değişmez. VIper Trainer için oyunda {keys} veya {altKey} tuşuna basın."
+    "one": "Etkin mod: {count}. Kendi çalışma ortamınıza yüklenirler; oyun dosyalarınız değişmez.",
+    "other": "Etkin mod: {count}. Kendi çalışma ortamınıza yüklenirler; oyun dosyalarınız değişmez."
   },
   "app.attach.held": "Oyun sizi bekliyor: hazır olduğunuzda Oyna'ya basın.",
   "app.attach.running": "Oyun çalışıyor. Oyna onu öne getirir.",

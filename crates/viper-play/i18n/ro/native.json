@@ -224,7 +224,6 @@
   "native.store.allUpToDate": "Toate modurile sunt la zi",
   "native.store.badCatalog": "catalogul magazinului: {error}",
   "native.store.catalogAndIndexFailed": "{error}; a eșuat și indexul semnat al magazinului de pe oglinzi: {indexError}",
-  "native.store.couldNotUpdate": "{name} nu a putut fi actualizat: {error}",
   "native.store.installFailed": "Instalare eșuată: {error} ({storeError})",
   "native.store.installed": "{name} v{version} instalat",
   "native.store.installedId": "{id} instalat",
@@ -300,9 +299,9 @@
   "native.runtimes.findTitle": "Găsește programul mediului tău de rulare (.exe)",
   "native.runtimes.added": "{runtime} adăugat: VIper se va încărca în el de la următoarea pornire.",
   "native.notice.loaded": {
-    "one": "VIper încărcat · moduri: {count} · F4 pentru meniu",
-    "few": "VIper încărcat · moduri: {count} · F4 pentru meniu",
-    "other": "VIper încărcat · moduri: {count} · F4 pentru meniu"
+    "one": "VIper încărcat · moduri: {count}",
+    "few": "VIper încărcat · moduri: {count}",
+    "other": "VIper încărcat · moduri: {count}"
   },
   "native.picker.selectGameFolder": "VIper: alege folderul jocului",
   "native.game.notFoundIn": "Nu s-a găsit niciun exe al jocului compatibil în {path}. Alege folderul cu game_scarlett_master.exe sau chiar fișierul .exe.",

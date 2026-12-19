@@ -226,7 +226,6 @@
   "native.store.allUpToDate": "Все моды обновлены",
   "native.store.badCatalog": "каталог маркетплейса: {error}",
   "native.store.catalogAndIndexFailed": "{error}; подписанный индекс магазина на зеркалах тоже недоступен: {indexError}",
-  "native.store.couldNotUpdate": "Не удалось обновить {name}: {error}",
   "native.store.installFailed": "Ошибка установки: {error} ({storeError})",
   "native.store.installed": "Установлен {name} v{version}",
   "native.store.installedId": "Установлен {id}",
@@ -306,10 +305,10 @@
   "native.runtimes.findTitle": "Укажите программу вашей среды запуска (.exe)",
   "native.runtimes.added": "{runtime} добавлена: VIper загрузится в неё со следующего запуска.",
   "native.notice.loaded": {
-    "one": "VIper загружен · модов: {count} · F4 — меню",
-    "few": "VIper загружен · модов: {count} · F4 — меню",
-    "many": "VIper загружен · модов: {count} · F4 — меню",
-    "other": "VIper загружен · модов: {count} · F4 — меню"
+    "one": "VIper загружен · модов: {count}",
+    "few": "VIper загружен · модов: {count}",
+    "many": "VIper загружен · модов: {count}",
+    "other": "VIper загружен · модов: {count}"
   },
   "native.picker.selectGameFolder": "VIper: выберите папку игры",
   "native.game.notFoundIn": "В {path} не найден поддерживаемый exe игры. Выберите папку с game_scarlett_master.exe или сам файл .exe.",

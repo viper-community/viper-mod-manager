@@ -222,7 +222,6 @@
   "native.store.allUpToDate": "Tüm modlar güncel",
   "native.store.badCatalog": "mağaza kataloğu: {error}",
   "native.store.catalogAndIndexFailed": "{error}; yansılardaki imzalı mağaza dizini de başarısız oldu: {indexError}",
-  "native.store.couldNotUpdate": "{name} güncellenemedi: {error}",
   "native.store.installFailed": "Yükleme başarısız: {error} ({storeError})",
   "native.store.installed": "{name} v{version} yüklendi",
   "native.store.installedId": "{id} yüklendi",
@@ -294,8 +293,8 @@
   "native.runtimes.findTitle": "Çalışma ortamınızın programını bulun (.exe)",
   "native.runtimes.added": "{runtime} eklendi: VIper bir sonraki başlatmadan itibaren ona yüklenecek.",
   "native.notice.loaded": {
-    "one": "VIper yüklendi · {count} mod · menü için F4",
-    "other": "VIper yüklendi · {count} mod · menü için F4"
+    "one": "VIper yüklendi · {count} mod",
+    "other": "VIper yüklendi · {count} mod"
   },
   "native.picker.selectGameFolder": "VIper: oyun klasörünü seç",
   "native.game.notFoundIn": "{path} içinde desteklenen bir oyun exe'si bulunamadı. game_scarlett_master.exe dosyasının olduğu klasörü veya .exe dosyasının kendisini seç.",

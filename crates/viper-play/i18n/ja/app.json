@@ -409,7 +409,7 @@
   },
   "app.running.unsupported": "{runtime} から実行中 · このゲームのビルドは VIper 未対応のため、MOD なしで動作しています",
   "app.hero.activeModsLoader": {
-    "other": "有効な MOD: {count}。お使いのランタイムに読み込まれ、ゲームファイルには手を加えません。ゲーム内で {keys} または {altKey} を押すと VIper トレーナーが開きます。"
+    "other": "有効な MOD: {count}。お使いのランタイムに読み込まれ、ゲームファイルには手を加えません。"
   },
   "app.attach.held": "ゲームは待機中です。準備ができたら「プレイ」を押してください。",
   "app.attach.running": "ゲームは実行中です。「プレイ」で前面に出ます。",

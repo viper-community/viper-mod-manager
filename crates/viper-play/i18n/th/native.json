@@ -220,7 +220,6 @@
   "native.store.allUpToDate": "ม็อดทั้งหมดเป็นเวอร์ชันล่าสุดแล้ว",
   "native.store.badCatalog": "แคตตาล็อกตลาดม็อด: {error}",
   "native.store.catalogAndIndexFailed": "{error}; ดัชนีร้านค้าที่ลงนามบนมิเรอร์ก็ล้มเหลวเช่นกัน: {indexError}",
-  "native.store.couldNotUpdate": "อัปเดต {name} ไม่ได้: {error}",
   "native.store.installFailed": "ติดตั้งไม่สำเร็จ: {error} ({storeError})",
   "native.store.installed": "ติดตั้ง {name} v{version} แล้ว",
   "native.store.installedId": "ติดตั้ง {id} แล้ว",
@@ -288,7 +287,7 @@
   "native.runtimes.findTitle": "ค้นหาโปรแกรมรันไทม์ของคุณ (.exe)",
   "native.runtimes.added": "เพิ่ม {runtime} แล้ว: VIper จะโหลดเข้าไปตั้งแต่การเริ่มครั้งถัดไป",
   "native.notice.loaded": {
-    "other": "โหลด VIper แล้ว · ม็อด {count} รายการ · F4 เปิดเมนู"
+    "other": "โหลด VIper แล้ว · ม็อด {count} รายการ"
   },
   "native.picker.selectGameFolder": "VIper: เลือกโฟลเดอร์เกม",
   "native.game.notFoundIn": "ไม่พบไฟล์ exe ของเกมที่รองรับใน {path} เลือกโฟลเดอร์ที่มี game_scarlett_master.exe หรือเลือกไฟล์ .exe โดยตรง",

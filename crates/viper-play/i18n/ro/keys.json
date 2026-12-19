@@ -1,21 +1,9 @@
 {
   "keys.title": "Taste",
-  "keys.subtitle": "Ce face fiecare tastă în joc. {trainerKeys} deschide trainerul modului implicit; modurile nou activate primesc automat următoarea tastă {menuRange} liberă pentru butonul de meniu al modului.",
   "keys.filter.clear": "Șterge filtrul ({key})",
   "keys.autoAssign": "Atribuie automat taste libere",
   "keys.capture.f1Reserved": "F1 este rezervat pentru overlay-ul din joc al VIctory. Apasă altă tastă sau Esc pentru a anula.",
-  "keys.action.spawnVehicle": "Generează vehicul",
-  "keys.action.giveWeapons": "Primește arme",
-  "keys.action.clearWanted": "Șterge urmărirea",
-  "keys.action.neverWanted": "Niciodată urmărit",
-  "keys.action.invincible": "Comută invincibilitatea",
-  "keys.action.spawnCompanion": "Generează însoțitor",
-  "keys.action.spawnProp": "Generează obiect",
-  "keys.action.teleportWaypoint": "Teleport la waypoint",
-  "keys.action.inspect": "Inspectează în jur",
-  "keys.action.look": "Privește înainte",
   "keys.tag.modMenu": "Meniu mod",
-  "keys.tag.trainerMenu": "Meniu trainer",
   "keys.tag.disabled": "Dezactivat",
   "keys.tag.conflict": "Conflict",
   "keys.bind.title": "Dă click, apoi apasă orice tastă sau combinație (Esc pentru a anula)",
@@ -54,17 +42,5 @@
   },
   "keys.menus.title": "Butoane de meniu ale modurilor",
   "keys.menus.hint": "Acțiune {action} standard pentru fiecare mod instalat",
-  "keys.menus.empty": "Încă nu sunt moduri instalate.",
-  "keys.optional.title": "Taste rapide opționale și personalizate",
-  "keys.optional.hint": "Acțiunile simple nu au taste implicit, ca {range} să rămână libere pentru meniurile modurilor",
-  "keys.optional.show": {
-    "one": "Arată {count} acțiune rapidă neatribuită a modului implicit",
-    "few": "Arată {count} acțiuni rapide neatribuite ale modului implicit",
-    "other": "Arată {count} de acțiuni rapide neatribuite ale modului implicit"
-  },
-  "keys.optional.hide": {
-    "one": "Ascunde {count} acțiune rapidă neatribuită a modului implicit",
-    "few": "Ascunde {count} acțiuni rapide neatribuite ale modului implicit",
-    "other": "Ascunde {count} de acțiuni rapide neatribuite ale modului implicit"
-  }
+  "keys.menus.empty": "Încă nu sunt moduri instalate."
 }

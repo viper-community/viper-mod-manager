@@ -409,7 +409,7 @@
   },
   "app.running.unsupported": "Berjalan dari {runtime} · versi game ini tidak didukung VIper; game berjalan tanpa mod",
   "app.hero.activeModsLoader": {
-    "other": "Mod aktif: {count}. Mod dimuat ke runtime Anda sendiri; file game tetap utuh. Tekan {keys} atau {altKey} di dalam game untuk VIper Trainer."
+    "other": "Mod aktif: {count}. Mod dimuat ke runtime Anda sendiri; file game tetap utuh."
   },
   "app.attach.held": "Game menunggumu: tekan Main saat kamu siap.",
   "app.attach.running": "Game sedang berjalan. Main membawanya ke depan.",

@@ -222,7 +222,6 @@
   "native.store.allUpToDate": "Όλα τα mods είναι ενημερωμένα",
   "native.store.badCatalog": "κατάλογος καταστήματος: {error}",
   "native.store.catalogAndIndexFailed": "{error}· απέτυχε επίσης το υπογεγραμμένο ευρετήριο καταστήματος στα mirrors: {indexError}",
-  "native.store.couldNotUpdate": "Αδυναμία ενημέρωσης του {name}: {error}",
   "native.store.installFailed": "Η εγκατάσταση απέτυχε: {error} ({storeError})",
   "native.store.installed": "Εγκαταστάθηκε το {name} v{version}",
   "native.store.installedId": "Εγκαταστάθηκε το {id}",
@@ -294,8 +293,8 @@
   "native.runtimes.findTitle": "Βρείτε το πρόγραμμα του περιβάλλοντός σας (.exe)",
   "native.runtimes.added": "Προστέθηκε το {runtime}: το VIper θα φορτώνεται σε αυτό από την επόμενη εκκίνηση.",
   "native.notice.loaded": {
-    "one": "Το VIper φορτώθηκε · {count} mod · F4 για το μενού",
-    "other": "Το VIper φορτώθηκε · {count} mods · F4 για το μενού"
+    "one": "Το VIper φορτώθηκε · {count} mod",
+    "other": "Το VIper φορτώθηκε · {count} mods"
   },
   "native.picker.selectGameFolder": "VIper: επιλογή φακέλου παιχνιδιού",
   "native.game.notFoundIn": "Δεν βρέθηκε υποστηριζόμενο exe παιχνιδιού στο {path}. Επιλέξτε τον φάκελο με το game_scarlett_master.exe ή το ίδιο το .exe.",

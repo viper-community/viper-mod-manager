@@ -226,7 +226,6 @@
   "native.store.allUpToDate": "Wszystkie mody są aktualne",
   "native.store.badCatalog": "katalog sklepu: {error}",
   "native.store.catalogAndIndexFailed": "{error}; podpisany indeks sklepu na serwerach lustrzanych też zawiódł: {indexError}",
-  "native.store.couldNotUpdate": "Nie udało się zaktualizować {name}: {error}",
   "native.store.installFailed": "Instalacja nie powiodła się: {error} ({storeError})",
   "native.store.installed": "Zainstalowano {name} v{version}",
   "native.store.installedId": "Zainstalowano {id}",
@@ -306,10 +305,10 @@
   "native.runtimes.findTitle": "Wskaż program swojego środowiska (.exe)",
   "native.runtimes.added": "Dodano {runtime}: VIper wczyta się do niego od następnego uruchomienia.",
   "native.notice.loaded": {
-    "one": "VIper wczytany · mody: {count} · F4 – menu",
-    "few": "VIper wczytany · mody: {count} · F4 – menu",
-    "many": "VIper wczytany · mody: {count} · F4 – menu",
-    "other": "VIper wczytany · mody: {count} · F4 – menu"
+    "one": "VIper wczytany · mody: {count}",
+    "few": "VIper wczytany · mody: {count}",
+    "many": "VIper wczytany · mody: {count}",
+    "other": "VIper wczytany · mody: {count}"
   },
   "native.picker.selectGameFolder": "VIper: wybierz folder gry",
   "native.game.notFoundIn": "Nie znaleziono obsługiwanego pliku exe gry w {path}. Wybierz folder z game_scarlett_master.exe albo sam plik .exe.",

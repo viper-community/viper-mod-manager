@@ -222,7 +222,6 @@
   "native.store.allUpToDate": "सभी मॉड अप टू डेट हैं",
   "native.store.badCatalog": "मार्केटप्लेस कैटलॉग: {error}",
   "native.store.catalogAndIndexFailed": "{error}; मिरर पर साइन किया स्टोर इंडेक्स भी विफल रहा: {indexError}",
-  "native.store.couldNotUpdate": "{name} अपडेट नहीं हो सका: {error}",
   "native.store.installFailed": "इंस्टॉल विफल: {error} ({storeError})",
   "native.store.installed": "{name} v{version} इंस्टॉल हुआ",
   "native.store.installedId": "{id} इंस्टॉल हुआ",
@@ -294,8 +293,8 @@
   "native.runtimes.findTitle": "अपने रनटाइम का प्रोग्राम (.exe) खोजें",
   "native.runtimes.added": "{runtime} जोड़ा गया: अगली शुरुआत से VIper इसमें लोड होगा।",
   "native.notice.loaded": {
-    "one": "VIper लोड हुआ · मॉड: {count} · मेनू के लिए F4",
-    "other": "VIper लोड हुआ · मॉड: {count} · मेनू के लिए F4"
+    "one": "VIper लोड हुआ · मॉड: {count}",
+    "other": "VIper लोड हुआ · मॉड: {count}"
   },
   "native.picker.selectGameFolder": "VIper: गेम फ़ोल्डर चुनें",
   "native.game.notFoundIn": "{path} में कोई समर्थित गेम exe नहीं मिला। game_scarlett_master.exe वाला फ़ोल्डर चुनें, या सीधे .exe चुनें।",

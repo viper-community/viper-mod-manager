@@ -415,8 +415,8 @@
   },
   "app.running.unsupported": "Running from {runtime} · this game build isn't supported by VIper; the game runs without mods",
   "app.hero.activeModsLoader": {
-    "one": "Active mods: {count}. They load into your own runtime; your game files stay untouched. Press {keys} or {altKey} in-game for the VIper Trainer.",
-    "other": "Active mods: {count}. They load into your own runtime; your game files stay untouched. Press {keys} or {altKey} in-game for the VIper Trainer."
+    "one": "Active mods: {count}. They load into your own runtime; your game files stay untouched.",
+    "other": "Active mods: {count}. They load into your own runtime; your game files stay untouched."
   },
   "app.attach.held": "The game waits for you: press Play when you're ready.",
   "app.attach.running": "The game is running. Play brings it to the front.",

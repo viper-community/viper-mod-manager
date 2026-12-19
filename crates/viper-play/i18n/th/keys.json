@@ -1,21 +1,9 @@
 {
   "keys.title": "การตั้งปุ่ม",
-  "keys.subtitle": "ภาพรวมว่าแต่ละปุ่มทำอะไรในเกม {trainerKeys} เปิดเทรนเนอร์ Default Mod ม็อดที่เพิ่งเปิดจะได้ปุ่ม {menuRange} ที่ว่างถัดไปสำหรับปุ่มเมนูม็อดโดยอัตโนมัติ",
   "keys.filter.clear": "ล้างตัวกรอง ({key})",
   "keys.autoAssign": "กำหนดปุ่มว่างอัตโนมัติ",
   "keys.capture.f1Reserved": "F1 สงวนไว้สำหรับโอเวอร์เลย์ในเกมของ VIctory กดปุ่มอื่น หรือ Esc เพื่อยกเลิก",
-  "keys.action.spawnVehicle": "เสกยานพาหนะ",
-  "keys.action.giveWeapons": "รับอาวุธ",
-  "keys.action.clearWanted": "ล้างค่าหัว",
-  "keys.action.neverWanted": "ไม่ถูกตามล่า",
-  "keys.action.invincible": "สลับอมตะ",
-  "keys.action.spawnCompanion": "เสกเพื่อนร่วมทาง",
-  "keys.action.spawnProp": "เสกวัตถุ",
-  "keys.action.teleportWaypoint": "วาร์ปไปจุดหมาย",
-  "keys.action.inspect": "ตรวจดูรอบตัว",
-  "keys.action.look": "มองไปข้างหน้า",
   "keys.tag.modMenu": "เมนูม็อด",
-  "keys.tag.trainerMenu": "เมนูเทรนเนอร์",
   "keys.tag.disabled": "ปิดอยู่",
   "keys.tag.conflict": "ชนกัน",
   "keys.bind.title": "คลิกแล้วกดปุ่มหรือปุ่มผสม (Esc เพื่อยกเลิก)",
@@ -50,13 +38,5 @@
   },
   "keys.menus.title": "ปุ่มเมนูม็อด",
   "keys.menus.hint": "คำสั่ง {action} มาตรฐานของแต่ละม็อดที่ติดตั้ง",
-  "keys.menus.empty": "ยังไม่ได้ติดตั้งม็อด",
-  "keys.optional.title": "ปุ่มลัดเสริมและกำหนดเอง",
-  "keys.optional.hint": "คำสั่งง่ายๆ ไม่ได้กำหนดปุ่มไว้ เพื่อให้ {range} ว่างสำหรับเมนูม็อด",
-  "keys.optional.show": {
-    "other": "แสดงคำสั่งด่วน Default Mod ที่ยังไม่กำหนดปุ่ม {count} รายการ"
-  },
-  "keys.optional.hide": {
-    "other": "ซ่อนคำสั่งด่วน Default Mod ที่ยังไม่กำหนดปุ่ม {count} รายการ"
-  }
+  "keys.menus.empty": "ยังไม่ได้ติดตั้งม็อด"
 }

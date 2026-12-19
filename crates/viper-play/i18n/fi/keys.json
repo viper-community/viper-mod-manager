@@ -1,21 +1,9 @@
 {
   "keys.title": "Näppäinasetukset",
-  "keys.subtitle": "Yleiskatsaus siihen, mitä kukin näppäin tekee pelissä. {trainerKeys} avaa Default Modin trainerin; uudet käyttöön otetut modit saavat automaattisesti seuraavan vapaan {menuRange}-näppäimen modivalikkopainikkeelleen.",
   "keys.filter.clear": "Tyhjennä suodatin ({key})",
   "keys.autoAssign": "Määritä vapaat näppäimet",
   "keys.capture.f1Reserved": "F1 on varattu VIctoryn pelinsisäiselle peittokuvalle. Paina toista näppäintä tai peruuta Escillä.",
-  "keys.action.spawnVehicle": "Luo ajoneuvo",
-  "keys.action.giveWeapons": "Anna aseet",
-  "keys.action.clearWanted": "Poista etsintä",
-  "keys.action.neverWanted": "Ei koskaan etsintää",
-  "keys.action.invincible": "Haavoittumattomuus",
-  "keys.action.spawnCompanion": "Luo seuralainen",
-  "keys.action.spawnProp": "Luo esine",
-  "keys.action.teleportWaypoint": "Teleporttaa reittipisteeseen",
-  "keys.action.inspect": "Tutki ympäristöä",
-  "keys.action.look": "Katso eteenpäin",
   "keys.tag.modMenu": "Modivalikko",
-  "keys.tag.trainerMenu": "Trainer-valikko",
   "keys.tag.disabled": "Pois käytöstä",
   "keys.tag.conflict": "Ristiriita",
   "keys.bind.title": "Napsauta ja paina sitten näppäintä tai yhdistelmää (Esc peruuttaa)",
@@ -52,15 +40,5 @@
   },
   "keys.menus.title": "Modivalikkopainikkeet",
   "keys.menus.hint": "Vakioitu {action}-toiminto jokaiselle asennetulle modille",
-  "keys.menus.empty": "Ei vielä asennettuja modeja.",
-  "keys.optional.title": "Valinnaiset & omat pikanäppäimet",
-  "keys.optional.hint": "Yksinkertaiset toiminnot ovat oletuksena sitomattomia, jotta {range} pysyvät vapaina modivalikoille",
-  "keys.optional.show": {
-    "one": "Näytä {count} sitomaton Default Modin pikatoiminto",
-    "other": "Näytä {count} sitomatonta Default Modin pikatoimintoa"
-  },
-  "keys.optional.hide": {
-    "one": "Piilota {count} sitomaton Default Modin pikatoiminto",
-    "other": "Piilota {count} sitomatonta Default Modin pikatoimintoa"
-  }
+  "keys.menus.empty": "Ei vielä asennettuja modeja."
 }

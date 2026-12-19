@@ -1,21 +1,9 @@
 {
   "keys.title": "Klawisze",
-  "keys.subtitle": "Przegląd działania każdego klawisza w grze. {trainerKeys} otwiera trainer Default Mod; nowo włączone mody automatycznie dostają kolejny wolny klawisz z {menuRange} dla przycisku menu moda.",
   "keys.filter.clear": "Wyczyść filtr ({key})",
   "keys.autoAssign": "Przypisz wolne klawisze",
   "keys.capture.f1Reserved": "F1 jest zarezerwowany przez nakładkę VIctory w grze. Naciśnij inny klawisz lub Esc, by anulować.",
-  "keys.action.spawnVehicle": "Przywołaj pojazd",
-  "keys.action.giveWeapons": "Daj broń",
-  "keys.action.clearWanted": "Wyczyść poszukiwanie",
-  "keys.action.neverWanted": "Nigdy poszukiwany",
-  "keys.action.invincible": "Przełącz nieśmiertelność",
-  "keys.action.spawnCompanion": "Przywołaj towarzysza",
-  "keys.action.spawnProp": "Przywołaj obiekt",
-  "keys.action.teleportWaypoint": "Teleport do znacznika",
-  "keys.action.inspect": "Zbadaj otoczenie",
-  "keys.action.look": "Patrz przed siebie",
   "keys.tag.modMenu": "Menu moda",
-  "keys.tag.trainerMenu": "Menu trainera",
   "keys.tag.disabled": "Wyłączony",
   "keys.tag.conflict": "Konflikt",
   "keys.bind.title": "Kliknij, potem naciśnij klawisz lub kombinację (Esc, by anulować)",
@@ -56,19 +44,5 @@
   },
   "keys.menus.title": "Przyciski menu modów",
   "keys.menus.hint": "Standardowa akcja {action} dla każdego zainstalowanego moda",
-  "keys.menus.empty": "Brak zainstalowanych modów.",
-  "keys.optional.title": "Opcjonalne i własne skróty akcji",
-  "keys.optional.hint": "Proste akcje są domyślnie nieprzypisane, by {range} zostały wolne dla menu modów",
-  "keys.optional.show": {
-    "one": "Pokaż {count} nieprzypisaną szybką akcję Default Mod",
-    "few": "Pokaż {count} nieprzypisane szybkie akcje Default Mod",
-    "many": "Pokaż {count} nieprzypisanych szybkich akcji Default Mod",
-    "other": "Pokaż {count} nieprzypisanej szybkiej akcji Default Mod"
-  },
-  "keys.optional.hide": {
-    "one": "Ukryj {count} nieprzypisaną szybką akcję Default Mod",
-    "few": "Ukryj {count} nieprzypisane szybkie akcje Default Mod",
-    "many": "Ukryj {count} nieprzypisanych szybkich akcji Default Mod",
-    "other": "Ukryj {count} nieprzypisanej szybkiej akcji Default Mod"
-  }
+  "keys.menus.empty": "Brak zainstalowanych modów."
 }

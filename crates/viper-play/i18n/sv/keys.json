@@ -1,21 +1,9 @@
 {
   "keys.title": "Tangentbindningar",
-  "keys.subtitle": "Översikt över vad varje tangent gör i spelet. {trainerKeys} öppnar trainern i Default Mod; nyaktiverade moddar får automatiskt nästa lediga {menuRange}-tangent för sin modmenyknapp.",
   "keys.filter.clear": "Rensa filter ({key})",
   "keys.autoAssign": "Tilldela lediga tangenter",
   "keys.capture.f1Reserved": "F1 är reserverad för VIctorys överlägg i spelet. Tryck en annan tangent eller Esc för att avbryta.",
-  "keys.action.spawnVehicle": "Skapa fordon",
-  "keys.action.giveWeapons": "Ge vapen",
-  "keys.action.clearWanted": "Rensa efterlysning",
-  "keys.action.neverWanted": "Aldrig efterlyst",
-  "keys.action.invincible": "Odödlighet av/på",
-  "keys.action.spawnCompanion": "Skapa följeslagare",
-  "keys.action.spawnProp": "Skapa objekt",
-  "keys.action.teleportWaypoint": "Teleportera till vägpunkt",
-  "keys.action.inspect": "Inspektera omgivningen",
-  "keys.action.look": "Titta framåt",
   "keys.tag.modMenu": "Modmeny",
-  "keys.tag.trainerMenu": "Trainermeny",
   "keys.tag.disabled": "Inaktiverad",
   "keys.tag.conflict": "Konflikt",
   "keys.bind.title": "Klicka och tryck sedan en tangent eller kombination (Esc avbryter)",
@@ -52,15 +40,5 @@
   },
   "keys.menus.title": "Modmenyknappar",
   "keys.menus.hint": "Standardiserad {action}-åtgärd per installerad mod",
-  "keys.menus.empty": "Inga moddar installerade än.",
-  "keys.optional.title": "Valfria & egna snabbtangenter",
-  "keys.optional.hint": "Enkla åtgärder är obundna som standard så att {range} förblir lediga för modmenyer",
-  "keys.optional.show": {
-    "one": "Visa {count} obunden snabbåtgärd i Default Mod",
-    "other": "Visa {count} obundna snabbåtgärder i Default Mod"
-  },
-  "keys.optional.hide": {
-    "one": "Dölj {count} obunden snabbåtgärd i Default Mod",
-    "other": "Dölj {count} obundna snabbåtgärder i Default Mod"
-  }
+  "keys.menus.empty": "Inga moddar installerade än."
 }

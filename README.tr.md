@@ -19,7 +19,7 @@
 
 ---
 
-**VIper Mod Manager**, açık kaynak **[VIper Framework](https://github.com/viper-community/viper)** üzerine kurulu ücretsiz **GTA VI (GTA 6) PC mod yöneticisi, oyun içi arayüz (`F10` / `Ctrl+R`), dahili `F4` trainer ve 216+ doğrulanmış mod mağazasıdır**. **Darner, LARP, Clancy, ReVIctory, FoxHound, VIctory, VODKA, Ocean Drive** ve **VISE** ile uyumlu çalışır, Türkçe dahil 29 dil destekler ve orijinal oyun dosyalarınıza **hiç dokunmaz**.
+**VIper Mod Manager**, açık kaynak **[VIper Framework](https://github.com/viper-community/viper)** üzerine kurulu ücretsiz **GTA VI (GTA 6) PC mod yöneticisi, oyun içi arayüz (`F10` / `Ctrl+R`), varsayılan olarak kurulan Kerosene `F7` mod menüsü ve 216+ doğrulanmış mod mağazasıdır**. **Darner, LARP, Clancy, ReVIctory, FoxHound, VIctory, VODKA, Ocean Drive** ve **VISE** ile uyumlu çalışır, Türkçe dahil 29 dil destekler ve orijinal oyun dosyalarınıza **hiç dokunmaz**.
 
 ## Öne Çıkan Özellikler
 
@@ -31,7 +31,7 @@
 
 1. **[viper-mods.com/download](https://viper-mods.com/download)** veya **[Releases](https://github.com/viper-community/viper-mod-manager/releases/latest)** sayfasından **`viper-mod-manager.zip`** dosyasını indirip çıkarın.
 2. **`install.bat`** dosyasına çift tıklayın *(yönetici izni gerekmez)*.
-3. GTA VI'yı normal şekilde başlatın — Trainer için **`F4`**, oyun içi VIper Mod Manager arayüzü için **`F10` / `Ctrl+R`** tuşlarına basın.
+3. GTA VI'yı normal şekilde başlatın — Kerosene için **`F7`**, oyun içi VIper Mod Manager arayüzü için **`F10` / `Ctrl+R`** tuşlarına basın.
 
 ---
 

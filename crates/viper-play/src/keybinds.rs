@@ -1,8 +1,8 @@
 //! Key binding management and automatic `F5`–`F12` menu-key assignment for installed mods.
 //!
 //! Each mod's bindings live in `mods/<stem>.toml` under `[keys]` (embedded by `viper-patch` when
-//! linking). The Default Mod (`viper_trainer`) defaults to `F4, M` for its menu and leaves all
-//! optional quick actions unbound so `F5`–`F12` stay available for other mods' standardized
+//! linking). A mod's own priority-ordered defaults (`VIPER_BUTTONS`) are taken when free; any mod
+//! still without a primary menu key gets the next free one from `F5`–`F12` for its standardized
 //! `"menu"` button (`Mod::mod_menu`).
 
 #![cfg_attr(not(windows), allow(dead_code))]
@@ -36,7 +36,7 @@ pub struct ModButtonSpec {
 #[serde(rename_all = "camelCase")]
 pub struct KeyRemapRule {
     pub id: String,
-    /// Target mod filename or stem (e.g. `"Kerosene.asi"` or `"viper_trainer.dll"`).
+    /// Target mod filename or stem (e.g. `"Kerosene.asi"` or `"viper_noclip.dll"`).
     pub mod_name: String,
     /// Key or chord the user presses (e.g. `"F8"` or `"Ctrl+Y"`).
     pub trigger: String,
@@ -148,14 +148,6 @@ fn auto_assign_candidates() -> impl Iterator<Item = Chord> {
         .flat_map(|m| AUTO_ASSIGN_KEYS.iter().filter_map(move |k| format!("{m}{k}").parse().ok()))
 }
 
-/// Default menu binding for the built-in VIper Trainer (`viper_trainer`).
-pub const DEFAULT_TRAINER_MENU_KEYS: &str = "F4, M";
-
-/// Whether `stem` is the built-in Default Mod trainer.
-pub fn is_default_trainer(stem: &str) -> bool {
-    stem.eq_ignore_ascii_case("viper_trainer")
-}
-
 /// Whether `stem` is the multiplayer mod (`viper_multiplayer`), whose primary menu action is
 /// registered as `mp_menu` rather than `menu`.
 pub fn is_multiplayer(stem: &str) -> bool {
@@ -240,13 +232,8 @@ fn collect_used_chords(mods_dir: &Path, enabled_stems: &[String]) -> HashSet<Cho
 
     for stem in enabled_stems {
         let cfg = read_config(&mods_dir.join(format!("{stem}.toml")));
-        let menu_action = menu_action_for(stem);
-        let mut saw_menu = false;
         let mut configured: HashSet<String> = HashSet::new();
         for (k, v) in cfg.section(SECTION_KEYS) {
-            if k.eq_ignore_ascii_case(menu_action) || k.eq_ignore_ascii_case("menu") {
-                saw_menu = true;
-            }
             configured.insert(k.to_ascii_lowercase());
             if let Ok(chords) = parse_bindings(v) {
                 used.extend(chords);
@@ -259,10 +246,6 @@ fn collect_used_chords(mods_dir: &Path, enabled_stems: &[String]) -> HashSet<Cho
                     used.extend(chords);
                 }
             }
-        }
-        if is_default_trainer(stem) && !saw_menu {
-            used.insert(Chord::new(Key::F4));
-            used.insert(Chord::new(Key::M));
         }
     }
     used
@@ -294,8 +277,8 @@ fn list_enabled_stems(mods_dir: &Path) -> Vec<String> {
 }
 
 /// Automatically assigns priority-ordered defaults for every button declared in `VIPER_BUTTONS`
-/// AND assigns the next free `F5`–`F12` key to any enabled mod (other than the Default Mod trainer
-/// and utility mods) that does not yet have a `keys.menu` entry in `mods/<stem>.toml`.
+/// AND assigns the next free `F5`–`F12` key to any enabled mod (other than utility mods) that does
+/// not yet have a `keys.menu` entry in `mods/<stem>.toml`.
 /// When all bare keys are taken it falls back to `Shift+F5`…, then `Ctrl+`, `Alt+`, `Ctrl+Shift+`,
 /// so a mod is never left on its compiled default (which may clash). Chords already bound in any
 /// enabled mod's toml, `viper.toml`, or a known compiled default are skipped.
@@ -323,9 +306,6 @@ pub fn ensure_auto_assigned_menu_keys(mods_dir: &Path) -> Vec<(String, String)> 
             if id.is_empty() || btn.defaults.is_empty() {
                 continue;
             }
-            if is_default_trainer(stem) && id == "menu" {
-                continue;
-            }
             let key_field = format!("keys.{id}");
             if cfg.get(&key_field).is_some() {
                 continue;
@@ -342,7 +322,7 @@ pub fn ensure_auto_assigned_menu_keys(mods_dir: &Path) -> Vec<(String, String)> 
 
         // 2. Fallback F5–F12 pool for mods' primary menu button (`menu` or `mp_menu`) if still unset,
         // migrating legacy `[keys] menu = ...` on mods with a custom primary menu action.
-        if !is_default_trainer(stem) && !is_utility_mod_without_menu(stem) {
+        if !is_utility_mod_without_menu(stem) {
             let menu_action = menu_action_for(stem);
             let menu_key = format!("keys.{menu_action}");
             if cfg.get(&menu_key).is_none() {
@@ -628,17 +608,13 @@ pub fn set_mod_key_binding(mods_dir: &Path, stem: &str, action: &str, binding: &
 }
 
 /// Resets `keys.<action>` for `stem` back to its default:
-/// - Default Mod `menu`: `"F4, M"`
-/// - Other mods' primary menu (`menu`, or `mp_menu` for `viper_multiplayer`): removes any override
+/// - A mod's primary menu (`menu`, or `mp_menu` for `viper_multiplayer`): removes any override
 ///   and auto-assigns the next free chord (`F5`–`F12`, then modifier chords)
 /// - Any other action: `"none"`
 pub fn reset_mod_key_binding(mods_dir: &Path, stem: &str, action: &str) -> Result<String, String> {
     let action = action.trim().to_ascii_lowercase();
     let menu_action = menu_action_for(stem);
     if action == "menu" || action == menu_action {
-        if is_default_trainer(stem) {
-            return set_mod_key_binding(mods_dir, stem, "menu", DEFAULT_TRAINER_MENU_KEYS);
-        }
         let toml_path = mods_dir.join(format!("{stem}.toml"));
         let mut cfg = read_config(&toml_path);
         cfg.remove("keys.menu");
@@ -671,7 +647,6 @@ mod tests {
     #[test]
     fn auto_assigns_f5_through_f12_and_respects_explicit_none() {
         let mods = tmp_mods("auto");
-        std::fs::write(mods.join("viper_trainer.dll"), b"dll").unwrap();
         std::fs::write(mods.join("viper_kbm.dll"), b"dll").unwrap();
         std::fs::write(mods.join("alpha_mod.dll"), b"dll").unwrap();
         std::fs::write(mods.join("beta_mod.dll"), b"dll").unwrap();
@@ -687,7 +662,6 @@ mod tests {
             ]
         );
         assert!(!mods.join("viper_kbm.toml").exists(), "utility mod skipped");
-        assert!(!mods.join("viper_trainer.toml").exists(), "default trainer skipped");
         assert_eq!(read_config(&mods.join("gamma_mod.toml")).get("keys.menu"), Some("none"));
 
         // Running again is a no-op.
@@ -706,7 +680,6 @@ mod tests {
     #[test]
     fn set_and_reset_validate_and_persist() {
         let mods = tmp_mods("set-reset");
-        std::fs::write(mods.join("viper_trainer.dll"), b"dll").unwrap();
         std::fs::write(mods.join("my_mod.dll"), b"dll").unwrap();
 
         assert!(set_mod_key_binding(&mods, "my_mod", "menu", "F1").is_err(), "F1 reserved");
@@ -716,7 +689,6 @@ mod tests {
         assert_eq!(read_config(&mods.join("my_mod.toml")).get("keys.menu"), Some("Ctrl+F8"));
 
         assert_eq!(reset_mod_key_binding(&mods, "my_mod", "menu").unwrap(), "F5");
-        assert_eq!(reset_mod_key_binding(&mods, "viper_trainer", "menu").unwrap(), "F4, M");
 
         let _ = std::fs::remove_dir_all(mods.parent().unwrap());
     }

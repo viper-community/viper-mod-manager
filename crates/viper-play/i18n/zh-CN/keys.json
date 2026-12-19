@@ -1,21 +1,9 @@
 {
   "keys.title": "按键绑定",
-  "keys.subtitle": "游戏内每个按键的作用一览。{trainerKeys} 打开默认模组修改器；新启用的模组会自动获得下一个空闲的 {menuRange} 键作为模组菜单按键。",
   "keys.filter.clear": "清除筛选（{key}）",
   "keys.autoAssign": "自动分配空闲按键",
   "keys.capture.f1Reserved": "F1 已被 VIctory 的游戏内覆盖层占用。请按其他键，或按 Esc 取消。",
-  "keys.action.spawnVehicle": "生成载具",
-  "keys.action.giveWeapons": "给予武器",
-  "keys.action.clearWanted": "清除通缉",
-  "keys.action.neverWanted": "永不通缉",
-  "keys.action.invincible": "切换无敌",
-  "keys.action.spawnCompanion": "生成同伴",
-  "keys.action.spawnProp": "生成物件",
-  "keys.action.teleportWaypoint": "传送到导航点",
-  "keys.action.inspect": "检查附近",
-  "keys.action.look": "查看前方",
   "keys.tag.modMenu": "模组菜单",
-  "keys.tag.trainerMenu": "修改器菜单",
   "keys.tag.disabled": "已禁用",
   "keys.tag.conflict": "冲突",
   "keys.bind.title": "点击后按任意键或组合键（Esc 取消）",
@@ -50,13 +38,5 @@
   },
   "keys.menus.title": "模组菜单按键",
   "keys.menus.hint": "每个已安装模组的标准 {action} 操作",
-  "keys.menus.empty": "尚未安装任何模组。",
-  "keys.optional.title": "可选与自定义操作快捷键",
-  "keys.optional.hint": "简单操作默认不绑定，以便 {range} 留给模组菜单使用",
-  "keys.optional.show": {
-    "other": "显示 {count} 个未绑定的默认模组快捷操作"
-  },
-  "keys.optional.hide": {
-    "other": "隐藏 {count} 个未绑定的默认模组快捷操作"
-  }
+  "keys.menus.empty": "尚未安装任何模组。"
 }

@@ -1,21 +1,9 @@
 {
   "keys.title": "Pengaturan Tombol",
-  "keys.subtitle": "Ringkasan fungsi setiap tombol di dalam game. {trainerKeys} membuka trainer Default Mod; mod yang baru diaktifkan otomatis mendapat tombol {menuRange} kosong berikutnya untuk tombol Menu Mod-nya.",
   "keys.filter.clear": "Hapus filter ({key})",
   "keys.autoAssign": "Atur Otomatis Tombol Kosong",
   "keys.capture.f1Reserved": "F1 dipakai oleh overlay dalam game VIctory. Tekan tombol lain atau Esc untuk batal.",
-  "keys.action.spawnVehicle": "Munculkan Kendaraan",
-  "keys.action.giveWeapons": "Beri Senjata",
-  "keys.action.clearWanted": "Hapus Status Buronan",
-  "keys.action.neverWanted": "Tidak Pernah Diburu",
-  "keys.action.invincible": "Kebal On/Off",
-  "keys.action.spawnCompanion": "Munculkan Teman",
-  "keys.action.spawnProp": "Munculkan Objek",
-  "keys.action.teleportWaypoint": "Teleport ke Waypoint",
-  "keys.action.inspect": "Periksa Sekitar",
-  "keys.action.look": "Lihat ke Depan",
   "keys.tag.modMenu": "Menu Mod",
-  "keys.tag.trainerMenu": "Menu Trainer",
   "keys.tag.disabled": "Nonaktif",
   "keys.tag.conflict": "Bentrok",
   "keys.bind.title": "Klik lalu tekan tombol atau kombinasi apa saja (Esc untuk batal)",
@@ -50,13 +38,5 @@
   },
   "keys.menus.title": "Tombol Menu Mod",
   "keys.menus.hint": "Aksi {action} standar untuk setiap mod terpasang",
-  "keys.menus.empty": "Belum ada mod terpasang.",
-  "keys.optional.title": "Hotkey Aksi Opsional & Kustom",
-  "keys.optional.hint": "Aksi sederhana tidak punya tombol secara bawaan agar {range} tetap kosong untuk menu mod",
-  "keys.optional.show": {
-    "other": "Tampilkan {count} aksi cepat Default Mod tanpa tombol"
-  },
-  "keys.optional.hide": {
-    "other": "Sembunyikan {count} aksi cepat Default Mod tanpa tombol"
-  }
+  "keys.menus.empty": "Belum ada mod terpasang."
 }

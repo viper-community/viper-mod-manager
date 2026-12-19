@@ -1,21 +1,9 @@
 {
   "keys.title": "Teclas",
-  "keys.subtitle": "Visão geral do que cada tecla faz no jogo. {trainerKeys} abre o trainer do Default Mod; mods recém-ativados recebem automaticamente a próxima tecla livre de {menuRange} para o botão do menu.",
   "keys.filter.clear": "Limpar filtro ({key})",
   "keys.autoAssign": "Atribuir teclas livres",
   "keys.capture.f1Reserved": "F1 é reservada para o overlay do VIctory no jogo. Pressione outra tecla ou Esc para cancelar.",
-  "keys.action.spawnVehicle": "Gerar veículo",
-  "keys.action.giveWeapons": "Dar armas",
-  "keys.action.clearWanted": "Limpar procurado",
-  "keys.action.neverWanted": "Nunca procurado",
-  "keys.action.invincible": "Alternar invencível",
-  "keys.action.spawnCompanion": "Gerar companheiro",
-  "keys.action.spawnProp": "Gerar objeto",
-  "keys.action.teleportWaypoint": "Teleportar ao marcador",
-  "keys.action.inspect": "Inspecionar ao redor",
-  "keys.action.look": "Olhar à frente",
   "keys.tag.modMenu": "Menu do mod",
-  "keys.tag.trainerMenu": "Menu do trainer",
   "keys.tag.disabled": "Desativado",
   "keys.tag.conflict": "Conflito",
   "keys.bind.title": "Clique e pressione uma tecla ou combinação (Esc para cancelar)",
@@ -52,15 +40,5 @@
   },
   "keys.menus.title": "Botões de menu dos mods",
   "keys.menus.hint": "Ação {action} padrão para cada mod instalado",
-  "keys.menus.empty": "Nenhum mod instalado ainda.",
-  "keys.optional.title": "Teclas de atalho opcionais e personalizadas",
-  "keys.optional.hint": "Ações simples ficam sem tecla por padrão para que {range} fique livre para os menus de mods",
-  "keys.optional.show": {
-    "one": "Mostrar {count} ação rápida do Default Mod sem tecla",
-    "other": "Mostrar {count} ações rápidas do Default Mod sem tecla"
-  },
-  "keys.optional.hide": {
-    "one": "Ocultar {count} ação rápida do Default Mod sem tecla",
-    "other": "Ocultar {count} ações rápidas do Default Mod sem tecla"
-  }
+  "keys.menus.empty": "Nenhum mod instalado ainda."
 }

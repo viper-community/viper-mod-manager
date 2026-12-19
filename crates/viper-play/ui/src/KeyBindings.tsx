@@ -19,29 +19,9 @@ const F_KEYS = [
 
 const SHOW_KEY_MAP_STORAGE_KEY = "viper.keybinds.showKeyMap";
 
-/** The Default Mod's optional actions (fallback when an older trainer DLL lacks `VIPER_BUTTONS`). */
-const TRAINER_OPTIONAL_ACTIONS: { action: string; label: () => string }[] = [
-  { action: "spawn_vehicle", label: () => t("keys.action.spawnVehicle") },
-  { action: "fix_vehicle", label: () => "Fix Vehicle" },
-  { action: "give_weapons", label: () => t("keys.action.giveWeapons") },
-  { action: "clear_wanted", label: () => t("keys.action.clearWanted") },
-  { action: "never_wanted", label: () => t("keys.action.neverWanted") },
-  { action: "invincible", label: () => t("keys.action.invincible") },
-  { action: "spawn_companion", label: () => t("keys.action.spawnCompanion") },
-  { action: "spawn_prop", label: () => t("keys.action.spawnProp") },
-  { action: "teleport_waypoint", label: () => t("keys.action.teleportWaypoint") },
-  { action: "max_all_stats", label: () => "Max All Stats" },
-  { action: "inspect", label: () => t("keys.action.inspect") },
-  { action: "look", label: () => t("keys.action.look") },
-];
-
 function joinList(items: string[], type: "conjunction" | "unit" = "conjunction"): string {
   const LF = (Intl as unknown as { ListFormat?: new (l: string, o: object) => { format(v: string[]): string } }).ListFormat;
   return LF ? new LF(getLanguage(), { style: "short", type }).format(items) : items.join(", ");
-}
-
-export function isDefaultTrainer(stem: string): boolean {
-  return stem.toLowerCase() === "viper_trainer";
 }
 
 export function isMultiplayerMod(stem: string): boolean {
@@ -269,8 +249,6 @@ export function keyboardEventToChord(e: KeyboardEvent): string | null {
 }
 
 function prettifyAction(action: string): string {
-  const known = TRAINER_OPTIONAL_ACTIONS.find((a) => a.action === action);
-  if (known) return known.label();
   if (action === "menu" || action === "mp_menu") return "Primary Button";
   return action
     .split("_")
@@ -288,29 +266,17 @@ function buttonsForMod(mod: InstalledModItem): ModButtonSpec[] {
     return [...mod.buttons].sort((a, b) => (a.primary === b.primary ? 0 : a.primary ? -1 : 1));
   }
   const out: ModButtonSpec[] = [];
-  const trainer = isDefaultTrainer(mod.name);
   const multiplayer = isMultiplayerMod(mod.name);
   const utility = isUtilityModWithoutMenu(mod.name);
   const menuAction = multiplayer ? "mp_menu" : "menu";
   if (!utility) {
     out.push({
       id: menuAction,
-      name: trainer ? "Open Trainer Menu" : "Primary Button",
-      description: trainer ? "Open or close the VIper Trainer menu" : "Open this mod's main menu",
-      defaults: trainer ? ["F4", "M"] : multiplayer ? ["F5"] : [],
+      name: "Primary Button",
+      description: "Open this mod's main menu",
+      defaults: multiplayer ? ["F5"] : [],
       primary: true,
     });
-  }
-  if (trainer) {
-    for (const opt of TRAINER_OPTIONAL_ACTIONS) {
-      out.push({
-        id: opt.action,
-        name: opt.label(),
-        description: null,
-        defaults: [],
-        primary: false,
-      });
-    }
   }
   const existing = parseKeysSection(mod.configText || "");
   for (const id of Object.keys(existing)) {
@@ -340,7 +306,6 @@ export interface BindingCardItem {
   buttonName: string;
   description?: string | null;
   primary?: boolean;
-  isDefaultTrainer?: boolean;
   /** Emulated key for remap cards. */
   emulate?: string;
   remapId?: string;
@@ -462,9 +427,6 @@ export function KeyBindings({
     record(overlayItem);
 
     const sortedMods = [...installedMods].sort((a, b) => {
-      if (isDefaultTrainer(a.name) !== isDefaultTrainer(b.name)) {
-        return isDefaultTrainer(a.name) ? -1 : 1;
-      }
       if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
       return a.displayName.localeCompare(b.displayName);
     });
@@ -472,7 +434,6 @@ export function KeyBindings({
     for (const mod of sortedMods) {
       if ((mod.framework || "viper").toLowerCase() === "vise") continue;
       const keys = parseKeysSection(mod.configText || "");
-      const trainer = isDefaultTrainer(mod.name);
       const multiplayer = isMultiplayerMod(mod.name);
       const menuAction = multiplayer ? "mp_menu" : "menu";
       const buttons = buttonsForMod(mod);
@@ -487,11 +448,9 @@ export function KeyBindings({
             ? keys[id]
             : multiplayer && id === "mp_menu" && keys.menu !== undefined
               ? keys.menu
-              : trainer && id === "menu"
-                ? "F4, M"
-                : multiplayer && id === "mp_menu"
-                  ? "F5"
-                  : "none";
+              : multiplayer && id === "mp_menu"
+                ? "F5"
+                : "none";
         const chords = parseBindingChords(raw);
         if (!btn.primary && chords.length === 0) continue;
         seenActions.add(id);
@@ -507,7 +466,6 @@ export function KeyBindings({
           buttonName: btn.name,
           description: btn.description,
           primary: btn.primary,
-          isDefaultTrainer: trainer,
           framework: "viper",
         };
         items.push(item);
@@ -531,7 +489,6 @@ export function KeyBindings({
           buttonName: spec?.name ?? prettifyAction(id),
           description: spec?.description ?? null,
           primary: spec?.primary ?? id === "menu",
-          isDefaultTrainer: trainer,
           framework: "viper",
         };
         items.push(item);

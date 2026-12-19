@@ -220,7 +220,6 @@
   "native.store.allUpToDate": "すべての MOD が最新です",
   "native.store.badCatalog": "マーケットプレイスのカタログ: {error}",
   "native.store.catalogAndIndexFailed": "{error}。ミラーの署名付きストアインデックスも失敗しました: {indexError}",
-  "native.store.couldNotUpdate": "{name} を更新できませんでした: {error}",
   "native.store.installFailed": "インストールに失敗しました: {error}（{storeError}）",
   "native.store.installed": "{name} v{version} をインストールしました",
   "native.store.installedId": "{id} をインストールしました",
@@ -288,7 +287,7 @@
   "native.runtimes.findTitle": "ランタイムのプログラム (.exe) を選択",
   "native.runtimes.added": "{runtime} を追加しました：次回の起動から VIper が読み込まれます。",
   "native.notice.loaded": {
-    "other": "VIper 読み込み完了 · MOD {count} 個 · F4 でメニュー"
+    "other": "VIper 読み込み完了 · MOD {count} 個"
   },
   "native.picker.selectGameFolder": "VIper: ゲームフォルダーを選択",
   "native.game.notFoundIn": "{path} に対応するゲームの exe が見つかりません。game_scarlett_master.exe があるフォルダー、または .exe そのものを選んでください。",

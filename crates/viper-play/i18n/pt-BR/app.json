@@ -415,8 +415,8 @@
   },
   "app.running.unsupported": "Rodando pelo {runtime} · esta versão do jogo não é suportada pelo VIper; o jogo roda sem mods",
   "app.hero.activeModsLoader": {
-    "one": "Mods ativos: {count}. Eles carregam no seu próprio runtime; os arquivos do jogo ficam intactos. Pressione {keys} ou {altKey} no jogo para abrir o VIper Trainer.",
-    "other": "Mods ativos: {count}. Eles carregam no seu próprio runtime; os arquivos do jogo ficam intactos. Pressione {keys} ou {altKey} no jogo para abrir o VIper Trainer."
+    "one": "Mods ativos: {count}. Eles carregam no seu próprio runtime; os arquivos do jogo ficam intactos.",
+    "other": "Mods ativos: {count}. Eles carregam no seu próprio runtime; os arquivos do jogo ficam intactos."
   },
   "app.attach.held": "O jogo espera por você: pressione Jogar quando estiver pronto.",
   "app.attach.running": "O jogo está rodando. Jogar o traz para a frente.",

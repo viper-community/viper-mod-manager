@@ -224,7 +224,6 @@
   "native.store.allUpToDate": "Všechny mody jsou aktuální",
   "native.store.badCatalog": "katalog obchodu: {error}",
   "native.store.catalogAndIndexFailed": "{error}; selhal i podepsaný index obchodu na zrcadlech: {indexError}",
-  "native.store.couldNotUpdate": "{name} se nepodařilo aktualizovat: {error}",
   "native.store.installFailed": "Instalace selhala: {error} ({storeError})",
   "native.store.installed": "Nainstalováno: {name} v{version}",
   "native.store.installedId": "Nainstalováno: {id}",
@@ -300,9 +299,9 @@
   "native.runtimes.findTitle": "Najděte program svého prostředí (.exe)",
   "native.runtimes.added": "{runtime} přidáno: VIper se do něj načte od příštího spuštění.",
   "native.notice.loaded": {
-    "one": "VIper načten · módy: {count} · F4 pro menu",
-    "few": "VIper načten · módy: {count} · F4 pro menu",
-    "other": "VIper načten · módy: {count} · F4 pro menu"
+    "one": "VIper načten · módy: {count}",
+    "few": "VIper načten · módy: {count}",
+    "other": "VIper načten · módy: {count}"
   },
   "native.picker.selectGameFolder": "VIper: vyberte složku hry",
   "native.game.notFoundIn": "V {path} nebyl nalezen podporovaný exe hry. Vyberte složku s game_scarlett_master.exe, nebo přímo soubor .exe.",

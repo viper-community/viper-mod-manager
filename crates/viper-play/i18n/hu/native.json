@@ -222,7 +222,6 @@
   "native.store.allUpToDate": "Minden mod naprakész",
   "native.store.badCatalog": "Modpiac katalógus: {error}",
   "native.store.catalogAndIndexFailed": "{error}; a tükrökön lévő aláírt bolti index is hibás: {indexError}",
-  "native.store.couldNotUpdate": "Nem sikerült frissíteni: {name}: {error}",
   "native.store.installFailed": "Sikertelen telepítés: {error} ({storeError})",
   "native.store.installed": "Telepítve: {name} v{version}",
   "native.store.installedId": "Telepítve: {id}",
@@ -294,8 +293,8 @@
   "native.runtimes.findTitle": "Keresd meg a futtatókörnyezeted programját (.exe)",
   "native.runtimes.added": "{runtime} hozzáadva: a VIper a következő indítástól betöltődik bele.",
   "native.notice.loaded": {
-    "one": "VIper betöltve · {count} mod · F4: menü",
-    "other": "VIper betöltve · {count} mod · F4: menü"
+    "one": "VIper betöltve · {count} mod",
+    "other": "VIper betöltve · {count} mod"
   },
   "native.picker.selectGameFolder": "VIper: játékmappa kiválasztása",
   "native.game.notFoundIn": "Itt nem található támogatott játék-exe: {path}. Válaszd a game_scarlett_master.exe-t tartalmazó mappát, vagy magát az .exe fájlt.",

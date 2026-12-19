@@ -230,7 +230,6 @@
   "native.store.allUpToDate": "كل المودات محدّثة",
   "native.store.badCatalog": "كتالوج المتجر: {error}",
   "native.store.catalogAndIndexFailed": "{error}؛ وفشل أيضًا فهرس المتجر الموقّع على المرايا: {indexError}",
-  "native.store.couldNotUpdate": "تعذّر تحديث {name}: {error}",
   "native.store.installFailed": "فشل التثبيت: {error} ({storeError})",
   "native.store.installed": "تم تثبيت {name} v{version}",
   "native.store.installedId": "تم تثبيت {id}",
@@ -318,12 +317,12 @@
   "native.runtimes.findTitle": "ابحث عن برنامج بيئة التشغيل (.exe)",
   "native.runtimes.added": "أُضيفت {runtime}: سيُحمَّل VIper فيها من التشغيل التالي.",
   "native.notice.loaded": {
-    "zero": "تم تحميل VIper · عدد المودات: {count} · F4 للقائمة",
-    "one": "تم تحميل VIper · عدد المودات: {count} · F4 للقائمة",
-    "two": "تم تحميل VIper · عدد المودات: {count} · F4 للقائمة",
-    "few": "تم تحميل VIper · عدد المودات: {count} · F4 للقائمة",
-    "many": "تم تحميل VIper · عدد المودات: {count} · F4 للقائمة",
-    "other": "تم تحميل VIper · عدد المودات: {count} · F4 للقائمة"
+    "zero": "تم تحميل VIper · عدد المودات: {count}",
+    "one": "تم تحميل VIper · عدد المودات: {count}",
+    "two": "تم تحميل VIper · عدد المودات: {count}",
+    "few": "تم تحميل VIper · عدد المودات: {count}",
+    "many": "تم تحميل VIper · عدد المودات: {count}",
+    "other": "تم تحميل VIper · عدد المودات: {count}"
   },
   "native.picker.selectGameFolder": "VIper: اختر مجلد اللعبة",
   "native.game.notFoundIn": "لم يُعثر على ملف exe مدعوم للعبة في {path}. اختر المجلد الذي يحتوي على game_scarlett_master.exe، أو ملف ‎.exe نفسه.",

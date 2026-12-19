@@ -20,7 +20,7 @@
 
 ---
 
-**VIper Mod Manager** es el **gestor de mods gratuito y de código abierto para GTA VI (GTA 6) en PC**, con overlay en el juego (**`F10` / `Ctrl+R`**), trainer integrado (**`F4`**), tienda con **216+ mods verificados** en 1 clic, partidas unificadas y 29 idiomas (incluido español). Funciona en **Darner, LARP, Clancy, ReVIctory, FoxHound, VIctory, VODKA y Ocean Drive**, coexiste con **VISE** y mantiene los archivos originales del juego **100% intactos**.
+**VIper Mod Manager** es el **gestor de mods gratuito y de código abierto para GTA VI (GTA 6) en PC**, con overlay en el juego (**`F10` / `Ctrl+R`**), el mod menu Kerosene (**`F7`**) instalado por defecto, tienda con **216+ mods verificados** en 1 clic, partidas unificadas y 29 idiomas (incluido español). Funciona en **Darner, LARP, Clancy, ReVIctory, FoxHound, VIctory, VODKA y Ocean Drive**, coexiste con **VISE** y mantiene los archivos originales del juego **100% intactos**.
 
 ## Características Principales
 
@@ -32,7 +32,7 @@
 
 1. Descarga **`viper-mod-manager.zip`** desde **[viper-mods.com/download](https://viper-mods.com/download)** o **[Releases](https://github.com/viper-community/viper-mod-manager/releases/latest)** y descomprímelo.
 2. Haz doble clic en **`install.bat`** *(sin permisos de administrador)*.
-3. Inicia GTA VI normalmente: pulsa **`F4`** para el Trainer o **`F10` / `Ctrl+R`** para el overlay de VIper Mod Manager.
+3. Inicia GTA VI normalmente: pulsa **`F7`** para Kerosene o **`F10` / `Ctrl+R`** para el overlay de VIper Mod Manager.
 
 Guías en español: **[Mods de GTA 6](https://viper-mods.com/es/gta-6-mods)** · **[Trainer GTA 6](https://viper-mods.com/es/gta-6-trainer)** · **[Mod Menu GTA 6](https://viper-mods.com/es/gta-6-mod-menu)** · **[Guía de Instalación](https://viper-mods.com/es/gta-6-mods-install-guide)**
 

@@ -8,6 +8,7 @@
 
 pub mod ab;
 pub mod cli;
+pub mod default_mods;
 pub mod easy;
 pub mod fetch;
 pub mod find;

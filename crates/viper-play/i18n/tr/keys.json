@@ -1,21 +1,9 @@
 {
   "keys.title": "Tuş Atamaları",
-  "keys.subtitle": "Oyunda her tuşun ne yaptığına genel bakış. {trainerKeys} Varsayılan Mod trainer'ını açar; yeni etkinleştirilen modlar, Mod Menüsü düğmesi için sıradaki boş {menuRange} tuşunu otomatik olarak alır.",
   "keys.filter.clear": "Filtreyi temizle ({key})",
   "keys.autoAssign": "Boş Tuşları Otomatik Ata",
   "keys.capture.f1Reserved": "F1, VIctory'nin oyun içi katmanına ayrılmıştır. Başka bir tuşa bas veya iptal için Esc.",
-  "keys.action.spawnVehicle": "Araç Çağır",
-  "keys.action.giveWeapons": "Silah Ver",
-  "keys.action.clearWanted": "Aranmayı Temizle",
-  "keys.action.neverWanted": "Asla Aranma",
-  "keys.action.invincible": "Ölümsüzlük Aç/Kapat",
-  "keys.action.spawnCompanion": "Yoldaş Çağır",
-  "keys.action.spawnProp": "Obje Çağır",
-  "keys.action.teleportWaypoint": "İşarete Işınlan",
-  "keys.action.inspect": "Yakını İncele",
-  "keys.action.look": "İleri Bak",
   "keys.tag.modMenu": "Mod Menüsü",
-  "keys.tag.trainerMenu": "Trainer Menüsü",
   "keys.tag.disabled": "Devre dışı",
   "keys.tag.conflict": "Çakışma",
   "keys.bind.title": "Tıkla, sonra bir tuşa veya kombinasyona bas (iptal için Esc)",
@@ -52,15 +40,5 @@
   },
   "keys.menus.title": "Mod Menüsü Düğmeleri",
   "keys.menus.hint": "Yüklü her mod için standart {action} eylemi",
-  "keys.menus.empty": "Henüz yüklü mod yok.",
-  "keys.optional.title": "İsteğe Bağlı ve Özel Eylem Kısayol Tuşları",
-  "keys.optional.hint": "Basit eylemler varsayılan olarak atanmamıştır, böylece {range} mod menüleri için boş kalır",
-  "keys.optional.show": {
-    "one": "Atanmamış {count} Varsayılan Mod hızlı eylemini göster",
-    "other": "Atanmamış {count} Varsayılan Mod hızlı eylemini göster"
-  },
-  "keys.optional.hide": {
-    "one": "Atanmamış {count} Varsayılan Mod hızlı eylemini gizle",
-    "other": "Atanmamış {count} Varsayılan Mod hızlı eylemini gizle"
-  }
+  "keys.menus.empty": "Henüz yüklü mod yok."
 }

@@ -1,21 +1,9 @@
 {
   "keys.title": "Raccourcis",
-  "keys.subtitle": "Vue d'ensemble de ce que fait chaque touche en jeu. {trainerKeys} ouvre le trainer du mod par défaut ; les mods nouvellement activés reçoivent automatiquement la prochaine touche {menuRange} libre pour leur bouton de menu.",
   "keys.filter.clear": "Effacer le filtre ({key})",
   "keys.autoAssign": "Attribuer les touches libres",
   "keys.capture.f1Reserved": "F1 est réservée à l'overlay en jeu de VIctory. Appuie sur une autre touche ou sur Esc pour annuler.",
-  "keys.action.spawnVehicle": "Faire apparaître un véhicule",
-  "keys.action.giveWeapons": "Donner des armes",
-  "keys.action.clearWanted": "Effacer l'avis de recherche",
-  "keys.action.neverWanted": "Jamais recherché",
-  "keys.action.invincible": "Invincibilité",
-  "keys.action.spawnCompanion": "Faire apparaître un compagnon",
-  "keys.action.spawnProp": "Faire apparaître un objet",
-  "keys.action.teleportWaypoint": "Téléporter au point de passage",
-  "keys.action.inspect": "Inspecter les environs",
-  "keys.action.look": "Regarder devant",
   "keys.tag.modMenu": "Menu du mod",
-  "keys.tag.trainerMenu": "Menu trainer",
   "keys.tag.disabled": "Désactivé",
   "keys.tag.conflict": "Conflit",
   "keys.bind.title": "Clique puis appuie sur une touche ou une combinaison (Esc pour annuler)",
@@ -52,15 +40,5 @@
   },
   "keys.menus.title": "Boutons des menus de mods",
   "keys.menus.hint": "Action {action} standard pour chaque mod installé",
-  "keys.menus.empty": "Aucun mod installé pour l'instant.",
-  "keys.optional.title": "Raccourcis d'actions optionnelles et personnalisées",
-  "keys.optional.hint": "Les actions simples n'ont pas de raccourci par défaut, pour laisser {range} libres pour les menus de mods",
-  "keys.optional.show": {
-    "one": "Afficher {count} action rapide sans raccourci du mod par défaut",
-    "other": "Afficher {count} actions rapides sans raccourci du mod par défaut"
-  },
-  "keys.optional.hide": {
-    "one": "Masquer {count} action rapide sans raccourci du mod par défaut",
-    "other": "Masquer {count} actions rapides sans raccourci du mod par défaut"
-  }
+  "keys.menus.empty": "Aucun mod installé pour l'instant."
 }

@@ -415,8 +415,8 @@
   },
   "app.running.unsupported": "Körs från {runtime} · VIper stöder inte den här spelversionen; spelet körs utan moddar",
   "app.hero.activeModsLoader": {
-    "one": "Aktiva moddar: {count}. De laddas in i din egen körmiljö; dina spelfiler lämnas orörda. Tryck {keys} eller {altKey} i spelet för VIper Trainer.",
-    "other": "Aktiva moddar: {count}. De laddas in i din egen körmiljö; dina spelfiler lämnas orörda. Tryck {keys} eller {altKey} i spelet för VIper Trainer."
+    "one": "Aktiva moddar: {count}. De laddas in i din egen körmiljö; dina spelfiler lämnas orörda.",
+    "other": "Aktiva moddar: {count}. De laddas in i din egen körmiljö; dina spelfiler lämnas orörda."
   },
   "app.attach.held": "Spelet väntar på dig: tryck på Spela när du är redo.",
   "app.attach.running": "Spelet körs. Spela tar fram det.",

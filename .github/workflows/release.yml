@@ -51,10 +51,7 @@ jobs:
             -p xinput1_4.dll \
             -p version.dll \
             -p viper_hotload.dll \
-            -p viper_trainer.dll \
             -p viper_kbm.dll \
-            -p viper.toml \
-            -p viper_trainer.ui.html \
             -p viper_kbm.ui.html \
             -p framework-manifest.json
           ls -lh framework-dist

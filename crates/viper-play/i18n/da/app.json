@@ -415,8 +415,8 @@
   },
   "app.running.unsupported": "Kører fra {runtime} · VIper understøtter ikke denne spilversion; spillet kører uden mods",
   "app.hero.activeModsLoader": {
-    "one": "Aktive mods: {count}. De indlæses i din egen runtime; dine spilfiler forbliver urørte. Tryk {keys} eller {altKey} i spillet for VIper Trainer.",
-    "other": "Aktive mods: {count}. De indlæses i din egen runtime; dine spilfiler forbliver urørte. Tryk {keys} eller {altKey} i spillet for VIper Trainer."
+    "one": "Aktive mods: {count}. De indlæses i din egen runtime; dine spilfiler forbliver urørte.",
+    "other": "Aktive mods: {count}. De indlæses i din egen runtime; dine spilfiler forbliver urørte."
   },
   "app.attach.held": "Spillet venter på dig: tryk på Spil, når du er klar.",
   "app.attach.running": "Spillet kører. Spil henter det frem.",

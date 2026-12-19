@@ -222,7 +222,6 @@
   "native.store.allUpToDate": "Tous les mods sont à jour",
   "native.store.badCatalog": "catalogue de la Marketplace : {error}",
   "native.store.catalogAndIndexFailed": "{error} ; l'index signé de la boutique sur les miroirs a aussi échoué : {indexError}",
-  "native.store.couldNotUpdate": "Impossible de mettre à jour {name} : {error}",
   "native.store.installFailed": "Échec de l'installation : {error} ({storeError})",
   "native.store.installed": "{name} v{version} installé",
   "native.store.installedId": "{id} installé",
@@ -294,8 +293,8 @@
   "native.runtimes.findTitle": "Trouvez le programme de votre runtime (.exe)",
   "native.runtimes.added": "{runtime} ajouté : VIper s'y chargera dès son prochain lancement.",
   "native.notice.loaded": {
-    "one": "VIper chargé · {count} mod · F4 pour le menu",
-    "other": "VIper chargé · {count} mods · F4 pour le menu"
+    "one": "VIper chargé · {count} mod",
+    "other": "VIper chargé · {count} mods"
   },
   "native.picker.selectGameFolder": "VIper : choisir le dossier du jeu",
   "native.game.notFoundIn": "Aucun exe du jeu pris en charge trouvé dans {path}. Choisissez le dossier contenant game_scarlett_master.exe, ou le .exe lui-même.",

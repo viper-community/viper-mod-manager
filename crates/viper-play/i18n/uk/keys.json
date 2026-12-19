@@ -1,21 +1,9 @@
 {
   "keys.title": "Клавіші",
-  "keys.subtitle": "Що робить кожна клавіша в грі. {trainerKeys} відкриває трейнер Default Mod; нові увімкнені моди автоматично отримують наступну вільну клавішу з {menuRange} для кнопки меню мода.",
   "keys.filter.clear": "Скинути фільтр ({key})",
   "keys.autoAssign": "Призначити вільні клавіші",
   "keys.capture.f1Reserved": "F1 зайнята ігровим оверлеєм VIctory. Натисніть іншу клавішу або Esc для скасування.",
-  "keys.action.spawnVehicle": "Створити транспорт",
-  "keys.action.giveWeapons": "Видати зброю",
-  "keys.action.clearWanted": "Скинути розшук",
-  "keys.action.neverWanted": "Без розшуку",
-  "keys.action.invincible": "Безсмертя увімк/вимк",
-  "keys.action.spawnCompanion": "Створити напарника",
-  "keys.action.spawnProp": "Створити об’єкт",
-  "keys.action.teleportWaypoint": "Телепорт до мітки",
-  "keys.action.inspect": "Оглянути поруч",
-  "keys.action.look": "Дивитися вперед",
   "keys.tag.modMenu": "Меню мода",
-  "keys.tag.trainerMenu": "Меню трейнера",
   "keys.tag.disabled": "Вимкнено",
   "keys.tag.conflict": "Конфлікт",
   "keys.bind.title": "Натисніть, потім натисніть клавішу або комбінацію (Esc — скасувати)",
@@ -56,19 +44,5 @@
   },
   "keys.menus.title": "Кнопки меню модів",
   "keys.menus.hint": "Стандартна дія {action} для кожного встановленого мода",
-  "keys.menus.empty": "Моди ще не встановлено.",
-  "keys.optional.title": "Додаткові й власні гарячі клавіші",
-  "keys.optional.hint": "Прості дії за замовчуванням без клавіш, щоб {range} лишалися вільними для меню модів",
-  "keys.optional.show": {
-    "one": "Показати {count} швидку дію Default Mod без клавіші",
-    "few": "Показати {count} швидкі дії Default Mod без клавіш",
-    "many": "Показати {count} швидких дій Default Mod без клавіш",
-    "other": "Показати {count} швидкої дії Default Mod без клавіш"
-  },
-  "keys.optional.hide": {
-    "one": "Сховати {count} швидку дію Default Mod без клавіші",
-    "few": "Сховати {count} швидкі дії Default Mod без клавіш",
-    "many": "Сховати {count} швидких дій Default Mod без клавіш",
-    "other": "Сховати {count} швидкої дії Default Mod без клавіш"
-  }
+  "keys.menus.empty": "Моди ще не встановлено."
 }

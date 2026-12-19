@@ -409,7 +409,7 @@
   },
   "app.running.unsupported": "正透過 {runtime} 執行 · VIper 不支援此遊戲版本；遊戲在無模組狀態下執行",
   "app.hero.activeModsLoader": {
-    "other": "已啟用模組：{count}。它們會載入到你自己的執行環境中；遊戲檔案保持原樣。在遊戲中按 {keys} 或 {altKey} 開啟 VIper 訓練器。"
+    "other": "已啟用模組：{count}。它們會載入到你自己的執行環境中；遊戲檔案保持原樣。"
   },
   "app.attach.held": "遊戲正在等你:準備好後按「開始遊戲」。",
   "app.attach.running": "遊戲正在執行。「開始遊戲」會把它切到前景。",

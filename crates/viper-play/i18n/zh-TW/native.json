@@ -220,7 +220,6 @@
   "native.store.allUpToDate": "所有模組皆為最新版本",
   "native.store.badCatalog": "模組市集目錄：{error}",
   "native.store.catalogAndIndexFailed": "{error}；鏡像站上的已簽署商店索引也取得失敗：{indexError}",
-  "native.store.couldNotUpdate": "無法更新 {name}：{error}",
   "native.store.installFailed": "安裝失敗：{error}（{storeError}）",
   "native.store.installed": "已安裝 {name} v{version}",
   "native.store.installedId": "已安裝 {id}",
@@ -288,7 +287,7 @@
   "native.runtimes.findTitle": "找到你的執行環境程式（.exe）",
   "native.runtimes.added": "已新增 {runtime}：從下次啟動起 VIper 會載入到其中。",
   "native.notice.loaded": {
-    "other": "VIper 已載入 · {count} 個模組 · 按 F4 開啟選單"
+    "other": "VIper 已載入 · {count} 個模組"
   },
   "native.picker.selectGameFolder": "VIper：選擇遊戲資料夾",
   "native.game.notFoundIn": "在 {path} 中找不到受支援的遊戲 exe。請選擇含有 game_scarlett_master.exe 的資料夾，或直接選擇該 .exe。",

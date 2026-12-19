@@ -21,17 +21,12 @@ LEGAL NOTICE
    only runs inside VIper: always start with viper.exe, not the game's own .exe.
    The first start translates the game's shaders, which takes a while.
 
-   F4  trainer menu         F5  spawn vehicle     F6  give weapons
-   F7  clear wanted level   F8  never wanted      F9  invincible
-   F10 spawn a companion    F11 place a prop      F12 entity inspector (to viper.log)
-   Shift+F12 what am I looking at (shows what lies straight ahead)
-
    Without mods: viper.exe --no-mods (e.g. a shortcut with that added to its target).
 
 3. MODS
    Every .dll in the "mods" folder next to the game is a mod; viper.exe links them all in when
-   it starts the game. To add a mod, put its .dll there; to remove one, delete it. The trainer
-   is mods\viper_trainer.dll. A mod's settings can go next to it as <name>.toml.
+   it starts the game. To add a mod, put its .dll there; to remove one, delete it. A mod's
+   settings can go next to it as <name>.toml.
    The VIper mod store, from a command prompt in the game folder:
      viper store list               what's available
      viper store install waypoint   download a mod into the mods folder
@@ -57,7 +52,7 @@ IF IT DOESN'T START
          %LOCALAPPDATA%\victory\data\<title>\crashes.log; once the game runs, viper.log
          next to the game (the mods).
        - Error 1455: close other programs or enlarge the paging file.
-       - Settings: put viper.toml next to the game to change hotkeys or trainer settings.
+       - Settings: put viper.toml next to the game to change hotkeys or other settings.
 After a game update: viper.exe supports build 1.0.2.1 only and tells you if yours differs.
 
 viper.exe is VIper built together with VIctory (https://github.com/Marvisak/VIctory), licensed

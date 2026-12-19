@@ -1,21 +1,9 @@
 {
   "keys.title": "Tastebindinger",
-  "keys.subtitle": "Oversigt over, hvad hver tast gør i spillet. {trainerKeys} åbner traineren i Default Mod; nyaktiverede mods får automatisk den næste ledige {menuRange}-tast til deres modmenuknap.",
   "keys.filter.clear": "Ryd filter ({key})",
   "keys.autoAssign": "Tildel ledige taster",
   "keys.capture.f1Reserved": "F1 er reserveret til VIctorys overlay i spillet. Tryk en anden tast eller Esc for at annullere.",
-  "keys.action.spawnVehicle": "Spawn køretøj",
-  "keys.action.giveWeapons": "Giv våben",
-  "keys.action.clearWanted": "Ryd efterlysning",
-  "keys.action.neverWanted": "Aldrig efterlyst",
-  "keys.action.invincible": "Udødelighed til/fra",
-  "keys.action.spawnCompanion": "Spawn ledsager",
-  "keys.action.spawnProp": "Spawn objekt",
-  "keys.action.teleportWaypoint": "Teleportér til waypoint",
-  "keys.action.inspect": "Undersøg omgivelser",
-  "keys.action.look": "Kig fremad",
   "keys.tag.modMenu": "Modmenu",
-  "keys.tag.trainerMenu": "Trainermenu",
   "keys.tag.disabled": "Deaktiveret",
   "keys.tag.conflict": "Konflikt",
   "keys.bind.title": "Klik, og tryk så en tast eller kombination (Esc annullerer)",
@@ -52,15 +40,5 @@
   },
   "keys.menus.title": "Modmenuknapper",
   "keys.menus.hint": "Standardiseret {action}-handling pr. installeret mod",
-  "keys.menus.empty": "Ingen mods installeret endnu.",
-  "keys.optional.title": "Valgfrie & egne genvejstaster",
-  "keys.optional.hint": "Simple handlinger er ubundne som standard, så {range} forbliver ledige til modmenuer",
-  "keys.optional.show": {
-    "one": "Vis {count} ubundet hurtighandling i Default Mod",
-    "other": "Vis {count} ubundne hurtighandlinger i Default Mod"
-  },
-  "keys.optional.hide": {
-    "one": "Skjul {count} ubundet hurtighandling i Default Mod",
-    "other": "Skjul {count} ubundne hurtighandlinger i Default Mod"
-  }
+  "keys.menus.empty": "Ingen mods installeret endnu."
 }

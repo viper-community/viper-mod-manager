@@ -222,7 +222,6 @@
   "native.store.allUpToDate": "Kaikki modit ovat ajan tasalla",
   "native.store.badCatalog": "kaupan luettelo: {error}",
   "native.store.catalogAndIndexFailed": "{error}; myös peilipalvelimien allekirjoitettu kauppahakemisto epäonnistui: {indexError}",
-  "native.store.couldNotUpdate": "Modin {name} päivitys epäonnistui: {error}",
   "native.store.installFailed": "Asennus epäonnistui: {error} ({storeError})",
   "native.store.installed": "{name} v{version} asennettu",
   "native.store.installedId": "{id} asennettu",
@@ -294,8 +293,8 @@
   "native.runtimes.findTitle": "Etsi ajoympäristösi ohjelma (.exe)",
   "native.runtimes.added": "{runtime} lisätty: VIper latautuu siihen seuraavasta käynnistyksestä alkaen.",
   "native.notice.loaded": {
-    "one": "VIper ladattu · {count} modi · F4 avaa valikon",
-    "other": "VIper ladattu · {count} modia · F4 avaa valikon"
+    "one": "VIper ladattu · {count} modi",
+    "other": "VIper ladattu · {count} modia"
   },
   "native.picker.selectGameFolder": "VIper: valitse pelikansio",
   "native.game.notFoundIn": "Kohteesta {path} ei löytynyt tuettua pelin exe-tiedostoa. Valitse kansio, jossa on game_scarlett_master.exe, tai itse .exe-tiedosto.",

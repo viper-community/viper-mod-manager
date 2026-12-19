@@ -20,10 +20,6 @@
 <br/>
 
 <p>
-  <img src="media/trainer-menu.jpg" alt="VIper Trainer F4 mod menu running in GTA VI (GTA 6) on PC" width="100%" />
-</p>
-
-<p>
   <img src="media/portwatch/marketplace.jpg" alt="VIper Mod Marketplace — 216+ free signed GTA VI (GTA 6) PC mods" width="100%" />
 </p>
 
@@ -41,7 +37,7 @@
 
 ---
 
-**VIper Mod Manager** (`viper-mod-manager.exe`) is the free, open-source **GTA VI (GTA 6) PC mod manager, in-game overlay (`F10` / `Ctrl+R`), bundled `F4` trainer, and 216+ verified mod marketplace** built on top of **[VIper Framework](https://github.com/viper-community/viper)**. Install trainers, mod menus, VR (OpenXR), co-op & multiplayer, `.glb`/`.vrm` character & vehicle model replacements, outfits, police roleplay, and FPS boosters in **one click** across Darner, LARP, Clancy, ReVIctory, FoxHound, VIctory, VODKA, and Ocean Drive — with your original game `.exe` **100% untouched**.
+**VIper Mod Manager** (`viper-mod-manager.exe`) is the free, open-source **GTA VI (GTA 6) PC mod manager, in-game overlay (`F10` / `Ctrl+R`), the Kerosene `F7` mod menu installed by default, and 216+ verified mod marketplace** built on top of **[VIper Framework](https://github.com/viper-community/viper)**. Install trainers, mod menus, VR (OpenXR), co-op & multiplayer, `.glb`/`.vrm` character & vehicle model replacements, outfits, police roleplay, and FPS boosters in **one click** across Darner, LARP, Clancy, ReVIctory, FoxHound, VIctory, VODKA, and Ocean Drive — with your original game `.exe` **100% untouched**.
 
 ---
 
@@ -58,7 +54,7 @@
 
 - **216+ Verified Mod Marketplace ([viper-mods.com/mods](https://viper-mods.com/mods)):** One-click install, Ed25519-signed catalog & SHA-256 verification, automatic updates, favorites, tags, and instant rollback (`mods/.backups/`).
 - **In-Game Overlay (`F10` / `Ctrl+R`):** Install, toggle, configure, and live hot-reload GTA VI mods without leaving the game (via `\\.\pipe\VIperCore-<pid>` IPC).
-- **Bundled VIper `F4` Trainer:** Spawn all 327+ vehicles, weapons, companions & props, god mode, wanted level, cash/wallet, persistent 8-slot garage, teleports, time & weather, plus per-row hotkey binding.
+- **Kerosene Installed by Default:** the open-source Kerosene mod menu & trainer (vehicle mod shop, saved vehicles & outfits, teleports, bodyguards, freecam, weapon/player/world controls) is installed on first start. Remove it from My Mods any time and it stays removed.
 - **Custom `.ui.html` Mod Settings & Key Bindings:** Visual HTML settings pages per mod, toggleable Reserved Keys, automatic non-clashing `F5`–`F12` bindings, and profiles.
 - **Unified Saves & Managed Runtimes:** Keeps saves synced across every runtime, automatic `version.dll` proxy fallback when `xinput1_4.dll` is in use, Performance Mode presets, **VISE coexistence**, and 3D Web Phone surface supervision.
 - **Creator Tools & 29 Languages:** Built-in Mod Upload, My Mods tracking, and full interface localization across **29 languages**.
@@ -79,7 +75,7 @@ Only download official releases from **[viper-mods.com/download](https://viper-m
    - Seamlessly migrates existing `viper.exe` installs while preserving all mods, saves, and settings.
    - Installs the VIper Framework loader (`viper_asi.dll` / `xinput1_4.dll` / `version.dll` + `viper_core.dll`) into every detected runtime without modifying your game files.
    - Adds a **"VIper Mod Manager"** shortcut to your Desktop and Start Menu.
-3. Launch GTA VI normally through your emulator — press **`F4`** or **`M`** for the Trainer, or **`F10` / `Ctrl+R`** for the in-game VIper Mod Manager overlay.
+3. Launch GTA VI normally through your emulator — press **`F7`** (or **`RB + D-pad left`**) for Kerosene, or **`F10` / `Ctrl+R`** for the in-game VIper Mod Manager overlay.
 
 ---
 
@@ -89,7 +85,7 @@ Browse all **216+ verified free GTA 6 PC mods** inside the app or online at **[v
 
 | Category | Highlights | Browse |
 |---|---|---|
-| **Trainers & Mod Menus** | Bundled VIper `F4` Trainer, Epoch Menu, vehicle/ped/prop spawners & teleports | [Trainers](https://viper-mods.com/mods/category/trainers) |
+| **Trainers & Mod Menus** | Kerosene (installed by default), Epoch Menu, vehicle/ped/prop spawners & teleports | [Trainers](https://viper-mods.com/mods/category/trainers) |
 | **Appearance, Outfits & Models** | Model Replacement (`.glb`/`.vrm` + 350+ story characters), Appearance Menu, Outfit Tools | [Appearance](https://viper-mods.com/mods/category/appearance) |
 | **VR & First-Person Camera** | VIper VR (OpenXR + VR Motion Controls), First Person View, FPV Drone, Snapmatic | [VR & Camera](https://viper-mods.com/mods/category/vr-camera) |
 | **Co-op & Multiplayer** | Couch Co-op and community multiplayer built directly into VIper | [Multiplayer](https://viper-mods.com/mods/category/multiplayer) |
@@ -104,10 +100,9 @@ Browse all **216+ verified free GTA 6 PC mods** inside the app or online at **[v
 | Action | Keyboard | Controller (Xbox / PlayStation) |
 |---|---|---|
 | Open / close In-Game Mod Manager Overlay | **`F10`** or **`Ctrl+R`** | Configurable in Key Bindings |
-| Open / close VIper Trainer | **`F4`** or **`M`** | **`View + D-pad down`** |
+| Open / close Kerosene | **`F7`** | **`RB + D-pad left`** |
 | Open other installed mod menus | **`F5`–`F12`** *(auto-assigned)* | Custom chord per mod |
 | Navigate / Select / Back | **Arrows** (or **Num `8`/`2`/`4`/`6`**) · **`Enter`** · **`Backspace`** | **D-pad** · **`A`** / **`B`** |
-| Bind highlighted Trainer row to a key | **`Insert`** | **Hold `Y`** (`Triangle`) |
 
 ---
 

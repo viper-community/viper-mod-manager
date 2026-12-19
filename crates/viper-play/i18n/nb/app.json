@@ -415,8 +415,8 @@
   },
   "app.running.unsupported": "Kjører fra {runtime} · VIper støtter ikke denne spillversjonen; spillet kjører uten moder",
   "app.hero.activeModsLoader": {
-    "one": "Aktive moder: {count}. De lastes inn i ditt eget kjøremiljø; spillfilene forblir urørt. Trykk {keys} eller {altKey} i spillet for VIper Trainer.",
-    "other": "Aktive moder: {count}. De lastes inn i ditt eget kjøremiljø; spillfilene forblir urørt. Trykk {keys} eller {altKey} i spillet for VIper Trainer."
+    "one": "Aktive moder: {count}. De lastes inn i ditt eget kjøremiljø; spillfilene forblir urørt.",
+    "other": "Aktive moder: {count}. De lastes inn i ditt eget kjøremiljø; spillfilene forblir urørt."
   },
   "app.attach.held": "Spillet venter på deg: trykk Spill når du er klar.",
   "app.attach.running": "Spillet kjører. Spill henter det fram.",

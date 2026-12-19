@@ -220,7 +220,6 @@
   "native.store.allUpToDate": "Semua mod sudah versi terbaru",
   "native.store.badCatalog": "katalog toko: {error}",
   "native.store.catalogAndIndexFailed": "{error}; indeks toko bertanda tangan di mirror juga gagal: {indexError}",
-  "native.store.couldNotUpdate": "Tidak bisa meng-update {name}: {error}",
   "native.store.installFailed": "Pemasangan gagal: {error} ({storeError})",
   "native.store.installed": "{name} v{version} terpasang",
   "native.store.installedId": "{id} terpasang",
@@ -288,7 +287,7 @@
   "native.runtimes.findTitle": "Cari program runtime Anda (.exe)",
   "native.runtimes.added": "{runtime} ditambahkan: VIper dimuat ke dalamnya mulai saat dijalankan berikutnya.",
   "native.notice.loaded": {
-    "other": "VIper dimuat · {count} mod · F4 untuk menu"
+    "other": "VIper dimuat · {count} mod"
   },
   "native.picker.selectGameFolder": "VIper: pilih folder game",
   "native.game.notFoundIn": "Tidak ada exe game yang didukung di {path}. Pilih folder yang berisi game_scarlett_master.exe, atau file .exe-nya langsung.",

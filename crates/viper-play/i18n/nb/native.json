@@ -222,7 +222,6 @@
   "native.store.allUpToDate": "Alle mods er oppdatert",
   "native.store.badCatalog": "markedskatalog: {error}",
   "native.store.catalogAndIndexFailed": "{error}; den signerte butikkindeksen på speilene feilet også: {indexError}",
-  "native.store.couldNotUpdate": "Kunne ikke oppdatere {name}: {error}",
   "native.store.installFailed": "Installasjonen mislyktes: {error} ({storeError})",
   "native.store.installed": "Installerte {name} v{version}",
   "native.store.installedId": "Installerte {id}",
@@ -294,8 +293,8 @@
   "native.runtimes.findTitle": "Finn programmet til kjøremiljøet ditt (.exe)",
   "native.runtimes.added": "{runtime} lagt til: VIper lastes inn i det fra neste oppstart.",
   "native.notice.loaded": {
-    "one": "VIper lastet · {count} mod · F4 for menyen",
-    "other": "VIper lastet · {count} mods · F4 for menyen"
+    "one": "VIper lastet · {count} mod",
+    "other": "VIper lastet · {count} mods"
   },
   "native.picker.selectGameFolder": "VIper: velg spillmappen",
   "native.game.notFoundIn": "Fant ingen støttet spill-exe i {path}. Velg mappen med game_scarlett_master.exe, eller selve .exe-filen.",

@@ -14,7 +14,7 @@ import {
   type AccountState,
   type PurchasesState,
 } from "./Account";
-import { KeyBindings, isDefaultTrainer, keyboardEventToChord, parseKeysSection } from "./KeyBindings";
+import { KeyBindings, keyboardEventToChord, parseKeysSection } from "./KeyBindings";
 import { Profiles } from "./Profiles";
 import { Changelog } from "./Changelog";
 import { GameFinder } from "./GameFinder";
@@ -534,20 +534,19 @@ const DEMO_CUSTOM_UI = `<!doctype html>
   <div class="grid">
     <div class="box">
       <div class="label">Menu Hotkey</div>
-      <input type="text" id="hk" value="F4" />
+      <input type="text" id="hk" value="F5" />
     </div>
     <div class="box">
-      <div class="label">Default Spawn Vehicle</div>
-      <select id="veh">
-        <option value="">Nearest vehicle</option>
-        <option value="Banshee">Bravado Banshee</option>
-        <option value="Infernus">Pegassi Infernus</option>
-        <option value="Comet">Pfister Comet</option>
+      <div class="label">Replace With</div>
+      <select id="to">
+        <option value="mandy">Mandy</option>
+        <option value="jason">Jason</option>
+        <option value="lucia">Lucia</option>
       </select>
     </div>
   </div>
   <div class="hint">Mods can ship a <code>&lt;mod&gt;.ui.html</code> file to render their own custom settings interface here and save directly to <code>mods/&lt;mod&gt;.toml</code>.</div>
-  <button onclick="window.parent.postMessage({type:'viper_mod_save', config:'[keys]\\nmenu = \\"' + document.getElementById('hk').value + '\\"\\n[mod]\\nvehicle = \\"' + document.getElementById('veh').value + '\\"\\n'}, '*')">Apply Trainer Settings</button>
+  <button onclick="window.parent.postMessage({type:'viper_mod_save', config:'[keys]\\nmenu = \\"' + document.getElementById('hk').value + '\\"\\n[mod]\\nto = \\"' + document.getElementById('to').value + '\\"\\n'}, '*')">Apply Settings</button>
 </body>
 </html>`;
 
@@ -695,24 +694,20 @@ export const DEMO_STATE: LauncherState = {
   toast: null,
   storeMods: [
     {
-      id: "default-mod",
-      name: "Default Mod",
-      version: "0.2.0",
-      author: {
-        name: "VIper",
-        socials: {
-          github: "https://gitlab.com/viper-mods-group/viper",
-          discord: "https://discord.gg/4hbkVNgXy",
-        },
-      },
-      description: "In-game F4 trainer menu: spawn vehicles, weapons, teleport, weather, time, and World toggles.",
-      file: "viper_trainer.dll",
-      size: 365568,
+      id: "kerosene",
+      name: "Kerosene",
+      version: "1.0.0",
+      author: { name: "Kerosene" },
+      description: "VISE mod installed by default with VIper.",
+      file: "Kerosene.zip",
+      size: 524288,
       thumbnailUrl: viperLogo,
-      source: "https://gitlab.com/viper-mods-group/viper/-/tree/main/mods/examples/trainer",
-      license: "GPL-3.0-or-later",
-      tags: ["gameplay", "qol", "trainer"],
-      installed: "0.2.0",
+      source: "",
+      license: "",
+      minViperVersion: "0.3.11",
+      framework: "vise",
+      tags: ["gameplay"],
+      installed: "1.0.0",
       compatible: true,
     },
     {
@@ -855,17 +850,19 @@ export const DEMO_STATE: LauncherState = {
   ],
   installedMods: [
     {
-      name: "viper_trainer",
-      displayName: "Default Mod",
-      file: "viper_trainer.dll",
-      size: 365568,
+      name: "Kerosene",
+      displayName: "Kerosene",
+      file: "Kerosene.zip",
+      size: 524288,
       enabled: true,
-      storeId: "default-mod",
-      storeVersion: "0.2.0",
-      latestVersion: "0.2.0",
+      storeId: "kerosene",
+      storeVersion: "1.0.0",
+      latestVersion: "1.0.0",
       hasUpdate: false,
-      configText: "[keys]\nmenu = \"F4, M\"\n\n[mod]\nammo = 250\n",
-      customUiHtml: DEMO_CUSTOM_UI,
+      configText: "",
+      customUiHtml: null,
+      framework: "vise",
+      viseKind: "zip",
     },
     {
       name: "viper_character_swap",
@@ -879,7 +876,7 @@ export const DEMO_STATE: LauncherState = {
       hasUpdate: true,
       replacedBy: { id: "model-replacement", name: "Model Replacement (GLB / VRM)", version: "0.2.3" },
       configText: "[keys]\nmenu = \"F5\"\n\n[mod]\nenabled = false\nfrom = \"*-jason\"\nto = \"mandy\"\nmodel_outfit = \"default\"\n",
-      customUiHtml: null,
+      customUiHtml: DEMO_CUSTOM_UI,
     },
   ],
 };
@@ -3102,7 +3099,7 @@ export default function App() {
     if (isNative) {
       send({ type: "mod_reset_keybind", name, action });
     } else {
-      const fallback = action === "menu" ? (isDefaultTrainer(name) ? "F4, M" : "F5") : "none";
+      const fallback = action === "menu" ? "F5" : "none";
       handleSetKeybind(name, action, fallback);
     }
   };
@@ -3175,14 +3172,10 @@ export default function App() {
           for (const v of Object.values(keys)) {
             for (const p of v.split(",")) used.add(p.trim().toLowerCase());
           }
-          if (isDefaultTrainer(m.name) && keys.menu === undefined) {
-            used.add("f4");
-            used.add("m");
-          }
         }
         const candidates = ["F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"];
         const updated = s.installedMods.map((m) => {
-          if (!m.enabled || m.native || isDefaultTrainer(m.name)) return m;
+          if (!m.enabled || m.native) return m;
           const keys = parseKeysSection(m.configText || "");
           if (keys.menu !== undefined) return m;
           const free = candidates.find((k) => !used.has(k.toLowerCase()));
@@ -4346,7 +4339,7 @@ export default function App() {
                   <p className={state.updateAvailable?.notes ? "hero-notes" : undefined}>
                     {state.updateAvailable?.notes
                       ? state.updateAvailable.notes
-                      : tn("app.hero.activeModsLoader", state.installedMods.filter((m) => m.enabled && !m.native).length, { keys: "F4", altKey: "M" })}
+                      : tn("app.hero.activeModsLoader", state.installedMods.filter((m) => m.enabled && !m.native).length)}
                   </p>
                   {running && running.live && (
                     <div className="running-from">

@@ -409,7 +409,7 @@
   },
   "app.running.unsupported": "{runtime}에서 실행 중 · VIper가 이 게임 빌드를 지원하지 않아 모드 없이 실행됩니다",
   "app.hero.activeModsLoader": {
-    "other": "활성 모드: {count}. 사용 중인 런타임에 로드되며 게임 파일은 그대로 유지됩니다. 게임에서 {keys} 또는 {altKey}를 눌러 VIper 트레이너를 여세요."
+    "other": "활성 모드: {count}. 사용 중인 런타임에 로드되며 게임 파일은 그대로 유지됩니다."
   },
   "app.attach.held": "게임이 기다리고 있습니다. 준비되면 플레이를 누르세요.",
   "app.attach.running": "게임이 실행 중입니다. 플레이를 누르면 앞으로 가져옵니다.",

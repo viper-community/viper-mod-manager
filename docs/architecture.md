@@ -246,7 +246,7 @@ once the hooks are in:
   removed (the launcher closed). The hold is on only for runtimes where a held title was tested and
   came through (`attach::hold_proven`); `VIPER_HOLD=1`/`0` forces it for a test.
 * gives the built-in host mod (`viper_hotload.dll`, in every mods folder) the startup notice for
-  its `VIPER_NOTICE` export: "VIper loaded · N mods · F4 for the menu" in the player's language
+  its `VIPER_NOTICE` export: "VIper loaded · N mods" in the player's language
   (`<VIper folder>\notice.txt`, written by the launcher), shown once the player is in the game.
   This happens for every game, `viper.exe`'s too.
 
