@@ -3,5 +3,5 @@ VIper Mod Manager @VERSION@ - GTA VI Mod Manager, Marketplace & In-Game Overlay
    into your GTA VI runtime(s), adds a "VIper Mod Manager" shortcut and starts it.
 2. Later, open it from the "VIper Mod Manager" shortcut (it updates itself; update.bat forces an update).
 No admin rights needed. Windows 10 (1803 or newer) or Windows 11.
-If install.bat fails, download directly: https://viper-mods.com/download/exe
+If install.bat fails, see: https://viper-mods.com/gta-6-mods-install-guide
 Standalone framework (no mod manager): https://github.com/viper-community/viper

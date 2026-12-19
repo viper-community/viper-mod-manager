@@ -14,7 +14,7 @@ rem Revision of these scripts, sent with bat_open.
 set "ZIPREV=3"
 set "EXE_SHA256=@SHA256@"
 set "EVENT_URL=https://viper-mods.com/api/install/event"
-set "FALLBACK=https://viper-mods.com/download/exe"
+set "FALLBACK=https://viper-mods.com/gta-6-mods-install-guide"
 if defined LOCALAPPDATA (set "VDIR=%LOCALAPPDATA%\VIper") else set "VDIR=%USERPROFILE%\AppData\Local\VIper"
 set "IID="
 set "STEP=prepare"
@@ -93,7 +93,7 @@ popd
 call :event bat_fail "%STEP%:%CODE%"
 echo.
 echo VIper Mod Manager could not be installed (step %STEP%, code %CODE%).
-echo Download directly instead: %FALLBACK%
+echo For help, see: %FALLBACK%
 rem Keep the window up long enough to read the link (no key needed; any key closes it).
 timeout /t 60 >nul 2>&1
 endlocal
