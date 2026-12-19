@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Kunne ikke lagre konfigurasjonen {path}: {error}",
   "native.mods.toggleFailed": "Kunne ikke slå {name} av/på i {path}: {error}",
   "native.mods.uninstalled": "Avinstallerte {name}",
-  "native.mods.unpinFailed": "Kunne ikke løsne {file}: {error}",
-  "native.mods.unpinned": "{name} får oppdateringer igjen",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Det spillet er ikke lenger oppført: oppdater listen",
   "native.mp.joinQueued": "Du blir med i \"{name}\" når spillet starter: trykk Spill når VIper er klar",
@@ -311,5 +309,13 @@
   "native.account.buyOpened": "Butikksiden er åpen i nettleseren. Kom tilbake etter kjøpet og trykk på Oppdater kjøp.",
   "native.account.noStorePage": "Denne moden har ingen butikkside ennå.",
   "native.account.signedIn": "Logget på som @{name}.",
-  "native.account.sessionExpired": "Økten din er utløpt. Logg på igjen."
+  "native.account.sessionExpired": "Økten din er utløpt. Logg på igjen.",
+  "native.mods.notFound": "{name} er ikke installert",
+  "native.mods.autoUpdateOn": "{name} oppdateres automatisk",
+  "native.mods.autoUpdateOff": "Autooppdatering er av: {name} blir på v{version}",
+  "native.mods.autoUpdateFailed": "Kunne ikke endre autooppdatering for {name}: {error}",
+  "native.mods.switchedVersion": "{name} er nå v{version}",
+  "native.mods.switchFailed": "Kunne ikke bytte {name} til v{version}: {error}",
+  "native.mods.notFromStore": "{name} ble ikke installert fra butikken, så VIper har ingen andre versjoner av den",
+  "native.mods.paidNoOlder": "Eldre versjoner av {name} kan ikke lastes ned (betalt mod)"
 }

@@ -117,6 +117,18 @@ export interface ModBackup {
   saved: number;
 }
 
+/** One version of an installed mod the player can switch to. */
+export interface ModVersionOption {
+  version: string;
+  /** The one installed now. */
+  installed: boolean;
+  /** The store's current release (what auto-update installs). */
+  latest: boolean;
+  beta: boolean;
+  /** A copy is kept on this PC: switching needs no download. */
+  kept: boolean;
+}
+
 /** A kept build of a mod the store merged into this one. */
 export interface RetiredBackup {
   file: string;
@@ -147,8 +159,14 @@ export interface InstalledModItem {
   native?: boolean;
   configText: string;
   customUiHtml: string | null;
-  /** The version the player rolled back to: no updates until unpinned or Update is picked. */
+  /** Auto-update is off and the mod is held at this version. */
   pinned?: string | null;
+  /** New versions install on their own (`pinned` is empty). */
+  autoUpdate?: boolean;
+  /** Every version the player can switch to, newest first. */
+  versions?: ModVersionOption[];
+  /** VIper's VISE runtime, listed like a mod (no settings, on/off switch or uninstall). */
+  frameworkRuntime?: boolean;
   /** Earlier builds it can roll back to, newest first. */
   rollback?: ModBackup[];
   /** The player gets beta versions of this mod. */
@@ -217,6 +235,8 @@ export interface ViseStatus {
   dir: string;
   alwaysLoad: boolean;
   autoUpdate: boolean;
+  /** The version VISE is held at while auto-update is off. */
+  pinned?: string | null;
   willBoot: boolean;
   bundledPlugins: BundledVisePlugin[];
   externalActive: ExternalViseInfo[];
@@ -863,6 +883,34 @@ export const DEMO_STATE: LauncherState = {
       customUiHtml: null,
       framework: "vise",
       viseKind: "zip",
+      autoUpdate: true,
+      versions: [
+        { version: "1.0.0", installed: true, latest: true, beta: false, kept: false },
+        { version: "0.9.2", installed: false, latest: false, beta: false, kept: false },
+        { version: "0.9.0", installed: false, latest: false, beta: false, kept: false },
+      ],
+    },
+    {
+      name: "vise:runtime",
+      displayName: "VISE (VI Script Extender)",
+      file: "vise_core.dll",
+      size: 2097152,
+      enabled: true,
+      storeId: null,
+      storeVersion: "0.5.0",
+      latestVersion: "0.5.1",
+      hasUpdate: false,
+      pinned: "0.5.0",
+      autoUpdate: false,
+      frameworkRuntime: true,
+      configText: "",
+      customUiHtml: null,
+      framework: "vise",
+      versions: [
+        { version: "0.5.1", installed: false, latest: true, beta: false, kept: false },
+        { version: "0.5.0", installed: true, latest: false, beta: false, kept: false },
+        { version: "0.4.0", installed: false, latest: false, beta: false, kept: false },
+      ],
     },
     {
       name: "viper_character_swap",
@@ -1859,6 +1907,8 @@ export default function App() {
   }, [inspectStoreId, externalPromptMod]);
   const [selectedMod, setSelectedMod] = useState<string | null>(null);
   const [rawMode, setRawMode] = useState(false);
+  /** The version picked in an installed mod's version list (mod name + version). */
+  const [pickedVersion, setPickedVersion] = useState<{ name: string; version: string } | null>(null);
   const [draftConfig, setDraftConfig] = useState("");
   const [draftEntries, setDraftEntries] = useState<ParsedEntry[]>([]);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -2940,13 +2990,51 @@ export default function App() {
     else setState((s) => ({ ...s, toast: t("app.toast.demoRollback") }));
   };
 
-  const handleUnpin = (file: string) => {
-    if (isNative) send({ type: "mod_unpin", file });
+  /** Auto-update on or off for installed mod `name` (VISE's entry too). */
+  const handleSetAutoUpdate = (name: string, enabled: boolean) => {
+    if (isNative) send({ type: "mod_set_auto_update", name, enabled });
     else
       setState((s) => ({
         ...s,
-        installedMods: s.installedMods.map((m) => (m.file === file ? { ...m, pinned: null } : m)),
+        installedMods: s.installedMods.map((m) =>
+          m.name === name ? { ...m, autoUpdate: enabled, pinned: enabled ? null : m.storeVersion } : m
+        ),
       }));
+  };
+
+  /** Switches installed mod `name` to `version` (older or newer; VISE's entry too). */
+  const handleInstallVersion = (name: string, version: string) => {
+    if (isNative) send({ type: "mod_install_version", name, version });
+    else
+      setState((s) => ({
+        ...s,
+        installedMods: s.installedMods.map((m) => {
+          if (m.name !== name) return m;
+          const latest = m.versions?.find((v) => v.latest)?.version;
+          const hold = version !== latest || !m.autoUpdate;
+          return {
+            ...m,
+            storeVersion: version,
+            autoUpdate: !hold,
+            pinned: hold ? version : null,
+            versions: m.versions?.map((v) => ({ ...v, installed: v.version === version })),
+          };
+        }),
+      }));
+  };
+
+  const handleViseUpdate = () => {
+    if (isNative) send({ type: "vise_update" });
+  };
+  const handleViseAlwaysLoad = (enabled: boolean) => {
+    if (isNative) send({ type: "vise_set_always_load", enabled });
+    else setState((s) => (s.vise ? { ...s, vise: { ...s.vise, alwaysLoad: enabled } } : s));
+  };
+  const handleViseBundled = (file: string, enabled: boolean) => {
+    if (isNative) send({ type: "vise_toggle_bundled", file, enabled });
+  };
+  const handleViseOpenFolder = () => {
+    if (isNative) send({ type: "vise_open_folder" });
   };
 
   const handleSetBeta = (id: string, enabled: boolean) => {
@@ -6001,7 +6089,9 @@ export default function App() {
                         {activeMod.file} ·{" "}
                         {activeMod.native
                           ? t("app.installed.skippedNative")
-                          : activeMod.enabled
+                          : activeMod.frameworkRuntime
+                            ? "VISE"
+                            : activeMod.enabled
                             ? t("app.installed.enabled")
                             : t("app.status.disabled")}
                         {activeMod.storeVersion ? ` · v${activeMod.storeVersion}` : ""}
@@ -6014,7 +6104,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="view-actions">
-                    {!activeMod.native && (
+                    {!activeMod.native && !activeMod.frameworkRuntime && (
                     <label
                       className="mini-toggle"
                       title={activeMod.enabled ? t("app.installed.disableMod") : t("app.installed.enableMod")}
@@ -6048,20 +6138,32 @@ export default function App() {
                         (activeMod.pinned &&
                           activeMod.latestVersion &&
                           activeMod.latestVersion !== activeMod.storeVersion)) &&
-                      activeMod.storeId && (
-                      <button
-                        type="button"
-                        className={activeMod.pinned ? "btn-ghost btn-sm" : "btn-play btn-sm"}
-                        title={activeMod.pinned ? t("app.installed.unpinUpdate.title") : undefined}
-                        disabled={state.storeBusyId === activeMod.storeId}
-                        onClick={() => handleStoreInstall(activeMod.storeId!)}
-                      >
-                        {state.storeBusyId === activeMod.storeId
-                          ? t("app.update.updating")
-                          : t("app.update.updateTo", { version: activeMod.latestVersion ?? "" })}
+                      (activeMod.storeId || activeMod.frameworkRuntime) && (() => {
+                      const busy = activeMod.frameworkRuntime
+                        ? Boolean(state.viseBusy)
+                        : state.storeBusyId === activeMod.storeId;
+                      return (
+                        <button
+                          type="button"
+                          className={activeMod.pinned ? "btn-ghost btn-sm" : "btn-play btn-sm"}
+                          title={activeMod.pinned ? t("app.installed.updateHeld.title") : undefined}
+                          disabled={busy}
+                          onClick={() =>
+                            activeMod.frameworkRuntime ? handleViseUpdate() : handleStoreInstall(activeMod.storeId!)
+                          }
+                        >
+                          {busy
+                            ? t("app.update.updating")
+                            : t("app.update.updateTo", { version: activeMod.latestVersion ?? "" })}
+                        </button>
+                      );
+                    })()}
+                    {activeMod.frameworkRuntime && (
+                      <button type="button" className="btn-ghost" onClick={handleViseOpenFolder}>
+                        {t("app.installed.vise.openFolder")}
                       </button>
                     )}
-                    {!activeMod.customUiHtml && (
+                    {!activeMod.customUiHtml && !activeMod.frameworkRuntime && (
                       <button
                         type="button"
                         className="btn-ghost"
@@ -6070,6 +6172,7 @@ export default function App() {
                         {rawMode ? t("app.installed.formView") : t("app.installed.rawToml")}
                       </button>
                     )}
+                    {!activeMod.frameworkRuntime && (
                     <button
                       type="button"
                       className="btn-ghost btn-danger"
@@ -6080,6 +6183,7 @@ export default function App() {
                     >
                       {t("app.installed.uninstall")}
                     </button>
+                    )}
                   </div>
                 </div>
 
@@ -6100,40 +6204,78 @@ export default function App() {
                 )}
 
                 {!activeMod.native &&
-                  (activeMod.pinned ||
-                    (activeMod.rollback?.length ?? 0) > 0 ||
+                  ((activeMod.versions?.length ?? 0) > 0 ||
                     (activeMod.retired?.length ?? 0) > 0 ||
-                    activeMod.storeId) && (
+                    activeMod.storeId ||
+                    activeMod.frameworkRuntime) && (
                     <div className="mod-versions">
-                      {activeMod.pinned && (
-                        <div className="mod-versions-row mod-versions-pinned">
-                          <span>
-                            {tx("app.installed.pinned.desc", {
-                              pinned: <strong>{t("app.installed.pinnedTo", { version: activeMod.pinned })}</strong>,
-                            })}
+                      <label className="mod-versions-row mod-versions-auto">
+                        <span>
+                          {t("app.installed.autoUpdate")}
+                          <small>
+                            {" · "}
+                            {activeMod.pinned
+                              ? t("app.installed.autoUpdate.held", { version: activeMod.pinned })
+                              : t("app.installed.autoUpdate.on")}
+                          </small>
+                        </span>
+                        <span className="mini-toggle">
+                          <input
+                            type="checkbox"
+                            checked={!activeMod.pinned}
+                            onChange={(e) => handleSetAutoUpdate(activeMod.name, e.target.checked)}
+                          />
+                          <span className="toggle-track">
+                            <span className="toggle-thumb" />
                           </span>
-                          <button type="button" className="btn-ghost btn-sm" onClick={() => handleUnpin(activeMod.file)}>
-                            {t("app.installed.unpin")}
-                          </button>
-                        </div>
-                      )}
-                      {(activeMod.rollback ?? []).map((b) => (
-                        <div className="mod-versions-row" key={b.sha256}>
-                          <span>
-                            {t("app.installed.previousBuild", { version: b.version })}
-                            {b.saved ? ` · ${t("app.installed.kept", { date: new Date(b.saved).toLocaleDateString() })}` : ""}
-                          </span>
-                          <button
-                            type="button"
-                            className="btn-ghost btn-sm"
-                            disabled={state.storeBusyId === activeMod.file}
-                            title={t("app.installed.rollback.title")}
-                            onClick={() => handleRollback(activeMod.file, b.sha256)}
-                          >
-                            {t("app.installed.rollback", { version: b.version })}
-                          </button>
-                        </div>
-                      ))}
+                        </span>
+                      </label>
+                      {(activeMod.versions?.length ?? 0) > 1 && (() => {
+                        const versions = activeMod.versions ?? [];
+                        const installed = versions.find((v) => v.installed)?.version ?? activeMod.storeVersion ?? "";
+                        const picked =
+                          pickedVersion?.name === activeMod.name &&
+                          versions.some((v) => v.version === pickedVersion.version)
+                            ? pickedVersion.version
+                            : installed;
+                        const pick = versions.find((v) => v.version === picked);
+                        const busy = activeMod.frameworkRuntime
+                          ? Boolean(state.viseBusy)
+                          : state.storeBusyId === (activeMod.storeId ?? activeMod.file);
+                        const holds = Boolean(pick && !pick.latest);
+                        return (
+                          <div className="mod-versions-row mod-versions-pick">
+                            <span>{t("app.installed.version")}</span>
+                            <span className="mod-versions-pick-ctl">
+                              <select
+                                className="mod-version-select"
+                                value={picked}
+                                aria-label={t("app.installed.version")}
+                                onChange={(e) => setPickedVersion({ name: activeMod.name, version: e.target.value })}
+                              >
+                                {versions.map((v) => (
+                                  <option key={v.version} value={v.version}>
+                                    {`v${v.version}`}
+                                    {v.installed ? ` · ${t("app.installed.version.installed")}` : ""}
+                                    {v.latest ? ` · ${t("app.installed.version.latest")}` : ""}
+                                    {v.beta ? ` · ${t("app.installed.version.beta")}` : ""}
+                                    {v.kept && !v.installed ? ` · ${t("app.installed.version.kept")}` : ""}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="btn-ghost btn-sm"
+                                disabled={busy || !pick || picked === installed}
+                                title={holds ? t("app.installed.version.switch.holdTitle") : undefined}
+                                onClick={() => handleInstallVersion(activeMod.name, picked)}
+                              >
+                                {busy ? t("app.update.updating") : t("app.installed.version.switch", { version: picked })}
+                              </button>
+                            </span>
+                          </div>
+                        );
+                      })()}
                       {(activeMod.retired ?? []).map((b) => (
                         <div className="mod-versions-row" key={b.sha256}>
                           <span>
@@ -6185,6 +6327,50 @@ export default function App() {
                   modName={activeMod.displayName || activeMod.name}
                 />
 
+                {activeMod.frameworkRuntime ? (
+                  <section className="card mod-detail vise-runtime-panel">
+                    <p className="view-sub">{t("app.installed.vise.about")}</p>
+                    <label className="mod-versions-row">
+                      <span>
+                        {t("app.installed.vise.alwaysLoad")}
+                        <small>
+                          {" · "}
+                          {state.vise?.willBoot ? t("app.installed.vise.willBoot") : t("app.installed.vise.idle")}
+                        </small>
+                      </span>
+                      <span className="mini-toggle">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(state.vise?.alwaysLoad)}
+                          onChange={(e) => handleViseAlwaysLoad(e.target.checked)}
+                        />
+                        <span className="toggle-track">
+                          <span className="toggle-thumb" />
+                        </span>
+                      </span>
+                    </label>
+                    {(state.vise?.bundledPlugins ?? [])
+                      .filter((p) => p.present)
+                      .map((p) => (
+                        <label className="mod-versions-row" key={p.file}>
+                          <span>
+                            <code>{p.file}</code>
+                            {p.core ? <small>{" · "}{t("app.installed.vise.core")}</small> : null}
+                          </span>
+                          <span className="mini-toggle">
+                            <input
+                              type="checkbox"
+                              checked={p.enabled}
+                              onChange={(e) => handleViseBundled(p.file, e.target.checked)}
+                            />
+                            <span className="toggle-track">
+                              <span className="toggle-thumb" />
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                  </section>
+                ) : (
                 <section className="card mod-detail" style={{ flex: 1 }}>
                   <div className="mod-interface-host">
                     {activeMod.customUiHtml ? (
@@ -6281,6 +6467,7 @@ export default function App() {
                     )}
                   </div>
                 </section>
+                )}
               </>
             ) : (
               <>
@@ -6418,8 +6605,8 @@ export default function App() {
                               className="mod-thumb-fallback"
                               style={thumbUrl ? { display: "none" } : undefined}
                             >
-                              <span className="mod-thumb-monogram">{modMonogram(title)}</span>
-                              <span className="mod-thumb-label">{m.name}</span>
+                              <span className="mod-thumb-monogram">{m.frameworkRuntime ? "VISE" : modMonogram(title)}</span>
+                              <span className="mod-thumb-label">{m.frameworkRuntime ? m.file : m.name}</span>
                             </div>
                             {(m.framework || "viper").toLowerCase() === "vise" && (
                               <span className="mod-hcard-framework-tag">
@@ -6455,6 +6642,11 @@ export default function App() {
                               <h3 className="mod-hcard-title" title={title}>{title}</h3>
                               <div className="mod-hcard-meta-row">
                                 <span className="mod-hcard-version">{versionLabel}</span>
+                                {m.pinned && (
+                                  <span className="mod-hcard-held" title={t("app.status.pinned.title")}>
+                                    {t("app.status.pinned", { version: m.pinned })}
+                                  </span>
+                                )}
                                 {hasGui && (
                                   <span
                                     className="gui-ready-badge"
@@ -6468,7 +6660,7 @@ export default function App() {
                             </div>
 
                             <div className="mod-hcard-actions">
-                              {!m.native && (
+                              {!m.native && !m.frameworkRuntime && (
                                 <label
                                   className="mini-toggle"
                                   title={m.enabled ? t("app.installed.disableMod") : t("app.installed.enableMod")}
@@ -6497,13 +6689,13 @@ export default function App() {
                                   >
                                     {busy ? t("app.installed.migrating") : "Migrate"}
                                   </button>
-                                ) : m.hasUpdate && m.storeId ? (
+                                ) : m.hasUpdate && (m.storeId || m.frameworkRuntime) ? (
                                   <button
                                     type="button"
                                     className="btn-play btn-xs mod-hcard-update-btn"
-                                    disabled={busy}
+                                    disabled={busy || (m.frameworkRuntime && Boolean(state.viseBusy))}
                                     title={m.latestVersion ? t("app.update.updateTo", { version: m.latestVersion }) : t("app.status.update")}
-                                    onClick={() => handleStoreInstall(m.storeId!)}
+                                    onClick={() => (m.frameworkRuntime ? handleViseUpdate() : handleStoreInstall(m.storeId!))}
                                   >
                                     {busy ? t("app.update.updating") : "Update"}
                                   </button>
@@ -6526,6 +6718,7 @@ export default function App() {
                                   </svg>
                                   <span>Settings</span>
                                 </button>
+                                {!m.frameworkRuntime && (
                                 <button
                                   type="button"
                                   className="btn-ghost btn-xs btn-danger mod-hcard-icon-btn"
@@ -6543,6 +6736,7 @@ export default function App() {
                                     />
                                   </svg>
                                 </button>
+                                )}
                               </div>
                             </div>
                           </div>

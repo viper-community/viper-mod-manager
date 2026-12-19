@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Tidak bisa menyimpan konfigurasi {path}: {error}",
   "native.mods.toggleFailed": "Tidak bisa menyalakan/mematikan {name} di {path}: {error}",
   "native.mods.uninstalled": "{name} dicopot",
-  "native.mods.unpinFailed": "Tidak bisa melepas pin {file}: {error}",
-  "native.mods.unpinned": "{name} akan mendapat update lagi",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Game itu sudah tidak terdaftar: muat ulang daftarnya",
   "native.mp.joinQueued": "Kamu bergabung ke \"{name}\" saat game dimulai: tekan Main setelah VIper siap",
@@ -304,5 +302,13 @@
   "native.account.buyOpened": "Halaman toko terbuka di browser. Setelah membeli, kembali dan tekan Segarkan pembelian.",
   "native.account.noStorePage": "Mod ini belum punya halaman toko.",
   "native.account.signedIn": "Masuk sebagai @{name}.",
-  "native.account.sessionExpired": "Sesi kamu berakhir. Masuk lagi."
+  "native.account.sessionExpired": "Sesi kamu berakhir. Masuk lagi.",
+  "native.mods.notFound": "{name} tidak terpasang",
+  "native.mods.autoUpdateOn": "{name} akan diupdate otomatis",
+  "native.mods.autoUpdateOff": "Update otomatis mati: {name} tetap di v{version}",
+  "native.mods.autoUpdateFailed": "Gagal mengubah update otomatis untuk {name}: {error}",
+  "native.mods.switchedVersion": "{name} sekarang v{version}",
+  "native.mods.switchFailed": "Gagal mengganti {name} ke v{version}: {error}",
+  "native.mods.notFromStore": "{name} tidak dipasang dari store, jadi VIper tidak punya versi lainnya",
+  "native.mods.paidNoOlder": "Versi lama {name} tidak bisa diunduh (mod berbayar)"
 }

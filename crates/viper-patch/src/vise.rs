@@ -33,6 +33,12 @@ use crate::signed::sha256_hex;
 pub const VISE_DIR: &str = "vise";
 /// GitHub Releases API endpoint for official VISE releases.
 pub const VISE_RELEASES_API: &str = "https://api.github.com/repos/letilav0/VISE/releases/latest";
+/// Every recent VISE release (for picking an older one).
+pub const VISE_RELEASES_LIST_API: &str = "https://api.github.com/repos/letilav0/VISE/releases?per_page=30";
+/// VISE's key in the per-mod auto-update pins (`crate::rollback::Prefs::pinned`): VISE updates
+/// like any mod, and is held at a version the same way. Mod pins are keyed by file names, which
+/// always have an extension, so this key never clashes with one.
+pub const PIN_KEY: &str = "vise";
 /// Optional VIper mirror metadata fallback if GitHub rate-limits.
 pub const VISE_MIRROR_URL: &str = "https://viper-mods.com/vise/latest.json";
 
@@ -96,16 +102,14 @@ pub fn root_dir(home: &Path) -> PathBuf {
     home.join(VISE_DIR)
 }
 
-/// VIper's persisted VISE preferences (`<home>\vise\vise-settings.toml`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// VIper's persisted VISE preferences (`<home>\vise\vise-settings.toml`). Whether VISE updates
+/// itself is not here: it is VISE's auto-update pin ([`PIN_KEY`], see [`auto_updates`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     /// Boot VISE on every game launch even with zero user/store VISE mods enabled.
     #[serde(default)]
     pub always_load: bool,
-    /// Automatically check & update VISE on launcher startup.
-    #[serde(default = "yes")]
-    pub auto_update: bool,
     /// Last Unix timestamp (seconds) we checked for a VISE update.
     #[serde(default)]
     pub last_check_unix: u64,
@@ -115,23 +119,22 @@ fn yes() -> bool {
     true
 }
 
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            always_load: false,
-            auto_update: true,
-            last_check_unix: 0,
-        }
-    }
-}
-
 impl Settings {
     pub fn load(home: &Path) -> Self {
         let p = root_dir(home).join(SETTINGS_FILE);
-        std::fs::read_to_string(&p)
-            .ok()
-            .and_then(|t| toml::from_str(&t).ok())
-            .unwrap_or_default()
+        let Ok(text) = std::fs::read_to_string(&p) else { return Self::default() };
+        let settings: Self = toml::from_str(&text).unwrap_or_default();
+        // Launchers before 0.3.13 kept `autoUpdate = false` here: it becomes VISE's pin.
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Old {
+            auto_update: Option<bool>,
+        }
+        if toml::from_str::<Old>(&text).is_ok_and(|o| o.auto_update == Some(false)) {
+            let _ = set_auto_update(home, false);
+            let _ = settings.save(home);
+        }
+        settings
     }
 
     pub fn save(&self, home: &Path) -> Result<(), String> {
@@ -142,6 +145,17 @@ impl Settings {
         refresh_boot_marker(home);
         Ok(())
     }
+}
+
+/// Whether VIper keeps its VISE up to date on its own (VISE isn't pinned).
+pub fn auto_updates(home: &Path) -> bool {
+    crate::rollback::pinned(home, PIN_KEY).is_none()
+}
+
+/// Turns VISE auto-update on (unpins) or off (pins it at the installed version).
+pub fn set_auto_update(home: &Path, on: bool) -> Result<(), String> {
+    let v = installed_version(home).unwrap_or_default();
+    crate::rollback::set_auto_update(home, PIN_KEY, on, &v, "", "")
 }
 
 /// Machine-readable `vise-bundle.json` inside every VISE release (`schema: "vise.bundle_manifest.v1"`).
@@ -281,7 +295,10 @@ pub struct ViseStatus {
     pub update_available: bool,
     pub dir: String,
     pub always_load: bool,
+    /// VISE updates itself (it isn't pinned; see [`auto_updates`]).
     pub auto_update: bool,
+    /// The version VISE is held at while auto-update is off.
+    pub pinned: Option<String>,
     pub will_boot: bool,
     pub bundled_plugins: Vec<BundledPluginStatus>,
     /// Active external VISE installations detected on disk (e.g. VODKA).
@@ -527,6 +544,69 @@ pub fn fetch_latest_release() -> Result<ReleaseInfo, String> {
     }
 }
 
+/// Parses a GitHub Releases API list (`/releases`): every stable release with a Windows x64
+/// Runner Bundle, newest first (drafts, prereleases and releases without the bundle are skipped).
+pub fn parse_release_list(body: &[u8]) -> Result<Vec<ReleaseInfo>, String> {
+    let v: serde_json::Value =
+        serde_json::from_slice(body).map_err(|e| format!("invalid VISE release list JSON: {e}"))?;
+    let arr = v.as_array().ok_or_else(|| "VISE release list is not an array".to_string())?;
+    let mut out: Vec<ReleaseInfo> = Vec::new();
+    for r in arr {
+        let Ok(info) = serde_json::to_vec(r).map_err(|e| e.to_string()).and_then(|b| parse_release_json(&b)) else {
+            continue;
+        };
+        if !out.iter().any(|o| o.version == info.version) {
+            out.push(info);
+        }
+    }
+    out.sort_by(|a, b| match (semver::Version::parse(&a.version), semver::Version::parse(&b.version)) {
+        (Ok(x), Ok(y)) => y.cmp(&x),
+        _ => std::cmp::Ordering::Equal,
+    });
+    Ok(out)
+}
+
+/// Every recent VISE release, newest first (GitHub; just the latest from the VIper mirror when
+/// GitHub can't be reached).
+pub fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
+    match fetch::get(VISE_RELEASES_LIST_API, 4 << 20).and_then(|b| parse_release_list(&b)) {
+        Ok(list) if !list.is_empty() => Ok(list),
+        Ok(_) | Err(_) => fetch_latest_release().map(|r| vec![r]),
+    }
+}
+
+/// Installs VISE `version` (any listed release, older or newer) as VIper's built-in VISE. A VISE
+/// in another runtime's folder (VODKA) is left as it is. Going to an older version than the
+/// latest turns VISE auto-update off (pinned there); the latest one keeps auto-update as it was
+/// (a pin moves to it). Returns the version installed.
+pub fn install_version(home: &Path, version: &str) -> Result<String, String> {
+    let version = version.trim().trim_start_matches('v');
+    let releases = fetch_releases()?;
+    let r = releases
+        .iter()
+        .find(|r| r.version == version)
+        .ok_or_else(|| format!("VISE v{version} is not a published release"))?;
+    let zip_bytes = fetch::get(&r.zip_url, MAX_BUNDLE_ZIP_BYTES)?;
+    install_bundle_bytes(&root_dir(home), &zip_bytes, InstallMode::BuiltIn)?;
+    refresh_boot_marker(home);
+    hold_after_install(home, &r.version, releases.first().map(|l| l.version.as_str()))?;
+    Ok(r.version.clone())
+}
+
+/// After VISE `installed` went in by hand: an older one than `latest` is pinned there; otherwise a
+/// pin (auto-update off) moves to it.
+fn hold_after_install(home: &Path, installed: &str, latest: Option<&str>) -> Result<(), String> {
+    if latest.is_some_and(|l| is_newer_version(installed, l)) {
+        crate::rollback::pin(
+            home,
+            PIN_KEY,
+            crate::rollback::Pin { version: installed.to_string(), ..Default::default() },
+        )
+    } else {
+        crate::rollback::follow(home, PIN_KEY, installed, "")
+    }
+}
+
 /// Downloads and installs (or upgrades) VIper's managed VISE runtime under `<home>\vise\`.
 /// Also upgrades any detected external VISE directories (e.g. VODKA) if they are older.
 pub fn install_or_update(
@@ -576,6 +656,10 @@ pub fn install_or_update(
     settings.last_check_unix = crate::signed::now();
     let _ = settings.save(home);
     refresh_boot_marker(home);
+    if builtin_needs {
+        // Updated by hand while auto-update is off: it stays off, at the new version.
+        crate::rollback::follow(home, PIN_KEY, &release.version, "")?;
+    }
 
     Ok((release.version, true))
 }
@@ -1736,6 +1820,7 @@ pub fn status(
         _ => false,
     };
     let settings = Settings::load(home);
+    let pinned = crate::rollback::pinned(home, PIN_KEY).map(|p| p.version);
     let external_active: Vec<ExternalVise> =
         external_dirs.iter().filter(|e| e.active).cloned().collect();
     let external_detected = running_external || !external_active.is_empty();
@@ -1746,7 +1831,8 @@ pub fn status(
         update_available,
         dir: root_dir(home).to_string_lossy().into_owned(),
         always_load: settings.always_load,
-        auto_update: settings.auto_update,
+        auto_update: pinned.is_none(),
+        pinned,
         will_boot: should_boot_builtin(home) && !external_detected,
         bundled_plugins: bundled_plugins_status(home),
         external_active,
@@ -2081,5 +2167,47 @@ mod tests {
             serde_json::from_slice(&std::fs::read(vodka.join(".vise-manage-manifest.json")).unwrap()).unwrap();
         let new_proxy_sha = sha256_hex(&std::fs::read(vodka.join("xinput1_4.dll")).unwrap());
         assert_eq!(updated_manage["files"][0]["sha256"].as_str(), Some(new_proxy_sha.as_str()));
+    }
+
+    #[test]
+    fn release_list_keeps_stable_bundles_newest_first() {
+        let asset = |v: &str| serde_json::json!({
+            "name": format!("VISE-Runner-Bundle-{v}-windows-x64.zip"),
+            "browser_download_url": format!("https://example.invalid/{v}.zip"),
+        });
+        let body = serde_json::json!([
+            {"tag_name": "v0.4.0", "draft": false, "prerelease": false, "assets": [asset("0.4.0")]},
+            {"tag_name": "v0.6.0-rc", "draft": false, "prerelease": true, "assets": [asset("0.6.0")]},
+            {"tag_name": "v0.5.1", "draft": false, "prerelease": false, "assets": [asset("0.5.1")]},
+            {"tag_name": "v0.3.0", "draft": false, "prerelease": false, "assets": []},
+        ])
+        .to_string();
+        let list = parse_release_list(body.as_bytes()).unwrap();
+        assert_eq!(list.iter().map(|r| r.version.as_str()).collect::<Vec<_>>(), ["0.5.1", "0.4.0"]);
+    }
+
+    #[test]
+    fn vise_auto_update_is_its_pin_and_the_old_setting_migrates() {
+        let t = Tmp::new("pin");
+        let home = &t.0;
+        std::fs::create_dir_all(crate::mods::dir(home)).unwrap();
+        std::fs::create_dir_all(root_dir(home)).unwrap();
+        assert!(auto_updates(home));
+        std::fs::write(root_dir(home).join(SETTINGS_FILE), "alwaysLoad = true\nautoUpdate = false\n").unwrap();
+        let s = Settings::load(home);
+        assert!(s.always_load);
+        assert!(!auto_updates(home), "old autoUpdate = false became a pin");
+        let text = std::fs::read_to_string(root_dir(home).join(SETTINGS_FILE)).unwrap();
+        assert!(!text.contains("autoUpdate"), "{text}");
+        set_auto_update(home, true).unwrap();
+        assert!(auto_updates(home));
+        // Older than the latest: held there. The latest: a pin follows it, no pin stays none.
+        hold_after_install(home, "0.4.0", Some("0.5.1")).unwrap();
+        assert_eq!(crate::rollback::pinned(home, PIN_KEY).unwrap().version, "0.4.0");
+        hold_after_install(home, "0.5.1", Some("0.5.1")).unwrap();
+        assert_eq!(crate::rollback::pinned(home, PIN_KEY).unwrap().version, "0.5.1");
+        set_auto_update(home, true).unwrap();
+        hold_after_install(home, "0.5.1", Some("0.5.1")).unwrap();
+        assert!(auto_updates(home));
     }
 }

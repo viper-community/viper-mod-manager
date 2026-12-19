@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Αδυναμία αποθήκευσης ρυθμίσεων {path}: {error}",
   "native.mods.toggleFailed": "Αδυναμία εναλλαγής του {name} στο {path}: {error}",
   "native.mods.uninstalled": "Απεγκαταστάθηκε το {name}",
-  "native.mods.unpinFailed": "Αδυναμία ξεκαρφιτσώματος του {file}: {error}",
-  "native.mods.unpinned": "Το {name} θα παίρνει ξανά ενημερώσεις",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Αυτό το παιχνίδι δεν είναι πια στη λίστα: ανανέωσε τη λίστα",
   "native.mp.joinQueued": "Η σύνδεση στο \"{name}\" γίνεται όταν ξεκινήσει το παιχνίδι: πάτα Παίξε μόλις το VIper είναι έτοιμο",
@@ -311,5 +309,13 @@
   "native.account.buyOpened": "Η σελίδα του καταστήματος άνοιξε στον browser. Μετά την αγορά, γύρνα και πάτησε Ανανέωση αγορών.",
   "native.account.noStorePage": "Αυτό το mod δεν έχει ακόμα σελίδα καταστήματος.",
   "native.account.signedIn": "Συνδέθηκες ως @{name}.",
-  "native.account.sessionExpired": "Η συνεδρία σου έληξε. Συνδέσου ξανά."
+  "native.account.sessionExpired": "Η συνεδρία σου έληξε. Συνδέσου ξανά.",
+  "native.mods.notFound": "Το {name} δεν είναι εγκατεστημένο",
+  "native.mods.autoUpdateOn": "Το {name} θα ενημερώνεται αυτόματα",
+  "native.mods.autoUpdateOff": "Η αυτόματη ενημέρωση είναι ανενεργή: το {name} μένει στην v{version}",
+  "native.mods.autoUpdateFailed": "Δεν ήταν δυνατή η αλλαγή αυτόματης ενημέρωσης για το {name}: {error}",
+  "native.mods.switchedVersion": "Το {name} είναι πλέον v{version}",
+  "native.mods.switchFailed": "Δεν ήταν δυνατή η αλλαγή του {name} σε v{version}: {error}",
+  "native.mods.notFromStore": "Το {name} δεν εγκαταστάθηκε από το κατάστημα, οπότε το VIper δεν έχει άλλες εκδόσεις του",
+  "native.mods.paidNoOlder": "Οι παλαιότερες εκδόσεις του {name} δεν μπορούν να ληφθούν (επί πληρωμή mod)"
 }

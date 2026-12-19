@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "設定 {path} を保存できませんでした: {error}",
   "native.mods.toggleFailed": "{path} の {name} を切り替えられませんでした: {error}",
   "native.mods.uninstalled": "{name} をアンインストールしました",
-  "native.mods.unpinFailed": "{file} の固定を解除できませんでした: {error}",
-  "native.mods.unpinned": "{name} は再び更新されるようになります",
   "native.mp.dialFailed": "{error}。{instructions}",
   "native.mp.gameNotListed": "このゲームはもう掲載されていません。リストを更新してください",
   "native.mp.joinQueued": "ゲーム起動時に「{name}」に参加します。VIper の準備ができたらプレイを押してください",
@@ -304,5 +302,13 @@
   "native.account.buyOpened": "ブラウザでストアページを開きました。購入後、戻って「購入を更新」を押してください。",
   "native.account.noStorePage": "この MOD にはまだストアページがありません。",
   "native.account.signedIn": "@{name} としてサインインしました。",
-  "native.account.sessionExpired": "セッションが終了しました。もう一度サインインしてください。"
+  "native.account.sessionExpired": "セッションが終了しました。もう一度サインインしてください。",
+  "native.mods.notFound": "{name} はインストールされていません",
+  "native.mods.autoUpdateOn": "{name} は自動で更新されます",
+  "native.mods.autoUpdateOff": "自動更新はオフです: {name} は v{version} のままです",
+  "native.mods.autoUpdateFailed": "{name} の自動更新を変更できませんでした: {error}",
+  "native.mods.switchedVersion": "{name} は v{version} になりました",
+  "native.mods.switchFailed": "{name} を v{version} に切り替えられませんでした: {error}",
+  "native.mods.notFromStore": "{name} はストアからインストールされていないため、VIper には他のバージョンがありません",
+  "native.mods.paidNoOlder": "{name} の旧バージョンはダウンロードできません（有料 MOD）"
 }

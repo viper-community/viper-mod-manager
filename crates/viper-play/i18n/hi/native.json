@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "कॉन्फ़िग {path} सहेजा नहीं जा सका: {error}",
   "native.mods.toggleFailed": "{path} पर {name} चालू/बंद नहीं हो सका: {error}",
   "native.mods.uninstalled": "{name} अनइंस्टॉल हुआ",
-  "native.mods.unpinFailed": "{file} अनपिन नहीं हो सका: {error}",
-  "native.mods.unpinned": "{name} को फिर से अपडेट मिलेंगे",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "वह गेम अब सूची में नहीं है: सूची रीफ़्रेश करें",
   "native.mp.joinQueued": "गेम शुरू होने पर \"{name}\" से जुड़ा जाएगा: VIper तैयार होने पर खेलें दबाएँ",
@@ -311,5 +309,13 @@
   "native.account.buyOpened": "स्टोर पेज आपके ब्राउज़र में खुला है। खरीदने के बाद वापस आकर खरीदारी रीफ़्रेश करें दबाएँ।",
   "native.account.noStorePage": "इस मॉड का अभी कोई स्टोर पेज नहीं है।",
   "native.account.signedIn": "@{name} के रूप में साइन इन किया।",
-  "native.account.sessionExpired": "आपका सेशन खत्म हो गया। फिर से साइन इन करें।"
+  "native.account.sessionExpired": "आपका सेशन खत्म हो गया। फिर से साइन इन करें।",
+  "native.mods.notFound": "{name} इंस्टॉल नहीं है",
+  "native.mods.autoUpdateOn": "{name} अपने आप अपडेट होगा",
+  "native.mods.autoUpdateOff": "ऑटो-अपडेट बंद है: {name} v{version} पर रहेगा",
+  "native.mods.autoUpdateFailed": "{name} के लिए ऑटो-अपडेट नहीं बदला जा सका: {error}",
+  "native.mods.switchedVersion": "{name} अब v{version} है",
+  "native.mods.switchFailed": "{name} को v{version} पर नहीं बदला जा सका: {error}",
+  "native.mods.notFromStore": "{name} स्टोर से इंस्टॉल नहीं हुआ था, इसलिए VIper के पास इसके दूसरे वर्ज़न नहीं हैं",
+  "native.mods.paidNoOlder": "{name} के पुराने वर्ज़न डाउनलोड नहीं किए जा सकते (पेड मॉड)"
 }

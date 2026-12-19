@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "تعذّر حفظ الإعدادات {path}: {error}",
   "native.mods.toggleFailed": "تعذّر تبديل حالة {name} في {path}: {error}",
   "native.mods.uninstalled": "تم إلغاء تثبيت {name}",
-  "native.mods.unpinFailed": "تعذّر إلغاء تقييد {file}: {error}",
-  "native.mods.unpinned": "سيحصل {name} على التحديثات مجددًا",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "لم تعد هذه اللعبة مدرجة: حدّث القائمة",
   "native.mp.joinQueued": "سيتم الانضمام إلى «{name}» عند بدء اللعبة: اضغط «العب» عندما يصبح VIper جاهزًا",
@@ -339,5 +337,13 @@
   "native.account.buyOpened": "صفحة المتجر مفتوحة في متصفحك. بعد الشراء، ارجع واضغط تحديث المشتريات.",
   "native.account.noStorePage": "لا توجد صفحة متجر لهذا المود بعد.",
   "native.account.signedIn": "تم تسجيل الدخول باسم @{name}.",
-  "native.account.sessionExpired": "انتهت جلستك. سجّل الدخول مرة أخرى."
+  "native.account.sessionExpired": "انتهت جلستك. سجّل الدخول مرة أخرى.",
+  "native.mods.notFound": "{name} غير مثبّت",
+  "native.mods.autoUpdateOn": "سيُحدَّث {name} تلقائيًا",
+  "native.mods.autoUpdateOff": "التحديث التلقائي متوقف: يبقى {name} على v{version}",
+  "native.mods.autoUpdateFailed": "تعذّر تغيير التحديث التلقائي لـ {name}: {error}",
+  "native.mods.switchedVersion": "أصبح {name} الآن v{version}",
+  "native.mods.switchFailed": "تعذّر تبديل {name} إلى v{version}: {error}",
+  "native.mods.notFromStore": "لم يُثبَّت {name} من المتجر، لذا لا يملك VIper إصدارات أخرى منه",
+  "native.mods.paidNoOlder": "لا يمكن تنزيل الإصدارات الأقدم من {name} (مود مدفوع)"
 }

@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Impossible d'enregistrer la config {path} : {error}",
   "native.mods.toggleFailed": "Impossible d'activer/désactiver {name} dans {path} : {error}",
   "native.mods.uninstalled": "{name} désinstallé",
-  "native.mods.unpinFailed": "Impossible de libérer {file} : {error}",
-  "native.mods.unpinned": "{name} recevra de nouveau les mises à jour",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Cette partie n'est plus listée : actualise la liste",
   "native.mp.joinQueued": "Tu rejoindras « {name} » au lancement du jeu : appuie sur Jouer quand VIper est prêt",
@@ -311,5 +309,13 @@
   "native.account.buyOpened": "La page de la boutique est ouverte dans ton navigateur. Après l'achat, reviens et clique sur Actualiser les achats.",
   "native.account.noStorePage": "Ce mod n'a pas encore de page en boutique.",
   "native.account.signedIn": "Connecté en tant que @{name}.",
-  "native.account.sessionExpired": "Ta session a expiré. Reconnecte-toi."
+  "native.account.sessionExpired": "Ta session a expiré. Reconnecte-toi.",
+  "native.mods.notFound": "{name} n'est pas installé",
+  "native.mods.autoUpdateOn": "{name} se mettra à jour automatiquement",
+  "native.mods.autoUpdateOff": "Mise à jour auto désactivée : {name} reste en v{version}",
+  "native.mods.autoUpdateFailed": "Impossible de modifier la mise à jour auto de {name} : {error}",
+  "native.mods.switchedVersion": "{name} est maintenant en v{version}",
+  "native.mods.switchFailed": "Impossible de passer {name} en v{version} : {error}",
+  "native.mods.notFromStore": "{name} n'a pas été installé depuis la boutique, VIper n'en a donc pas d'autres versions",
+  "native.mods.paidNoOlder": "Les anciennes versions de {name} ne peuvent pas être téléchargées (mod payant)"
 }

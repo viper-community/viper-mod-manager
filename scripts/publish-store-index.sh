@@ -210,6 +210,22 @@ for m in mods:
                          f"sha256 = {toml_str(bsha)}, size = {bsize}, abi = {babi} }}")
             print(f"  BETA {mid:27s} v{bv}")
 
+    # Earlier releases the site still serves (`history` in mods.json, kept by the host's publisher),
+    # so players can go back to any of them. The host checks those blobs when it re-signs.
+    hist = []
+    for h in m.get("history") or []:
+        if not isinstance(h, dict):
+            continue
+        hv = (h.get("version") or "").strip()
+        hurl = (h.get("url") or "").strip()
+        hsha = (h.get("sha256") or "").strip().lower()
+        hsize = int(h.get("size") or 0)
+        if not hv or not hurl.startswith("https://") or len(hsha) != 64 or hsize <= 0:
+            continue
+        habi = int(h.get("abi") if h.get("abi") is not None else abi)
+        hist.append(f"{{ version = {toml_str(hv)}, url = {toml_str(hurl)}, sha256 = {toml_str(hsha)}, size = {hsize}, abi = {habi} }}")
+    history_line = f"history = [{', '.join(hist)}]" if hist else None
+
     lines.extend([
         "[[mod]]",
         f"id = {toml_str(mid)}",
@@ -227,6 +243,8 @@ for m in mods:
     ])
     if beta_line:
         lines.append(beta_line)
+    if history_line:
+        lines.append(history_line)
     lines.append("")
 
 # Mods merged into another one: `replaced` in mods.json -> [[replaced]] (skipped while the id or

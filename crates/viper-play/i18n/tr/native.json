@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "{path} ayarları kaydedilemedi: {error}",
   "native.mods.toggleFailed": "{name} ({path}) açılıp kapatılamadı: {error}",
   "native.mods.uninstalled": "{name} kaldırıldı",
-  "native.mods.unpinFailed": "{file} sabitlemesi kaldırılamadı: {error}",
-  "native.mods.unpinned": "{name} yeniden güncelleme alacak",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Bu oyun artık listede değil: listeyi yenile",
   "native.mp.joinQueued": "Oyun başladığında \"{name}\" oyununa katılınır: VIper hazır olunca Oyna'ya bas",
@@ -311,5 +309,13 @@
   "native.account.buyOpened": "Mağaza sayfası tarayıcında açık. Satın aldıktan sonra geri dön ve Satın alımları yenile'ye bas.",
   "native.account.noStorePage": "Bu modun henüz mağaza sayfası yok.",
   "native.account.signedIn": "@{name} olarak giriş yapıldı.",
-  "native.account.sessionExpired": "Oturumun sona erdi. Tekrar giriş yap."
+  "native.account.sessionExpired": "Oturumun sona erdi. Tekrar giriş yap.",
+  "native.mods.notFound": "{name} yüklü değil",
+  "native.mods.autoUpdateOn": "{name} otomatik olarak güncellenecek",
+  "native.mods.autoUpdateOff": "Otomatik güncelleme kapalı: {name} v{version} sürümünde kalıyor",
+  "native.mods.autoUpdateFailed": "{name} için otomatik güncelleme değiştirilemedi: {error}",
+  "native.mods.switchedVersion": "{name} artık v{version}",
+  "native.mods.switchFailed": "{name}, v{version} sürümüne geçirilemedi: {error}",
+  "native.mods.notFromStore": "{name} mağazadan yüklenmedi, bu yüzden VIper'da başka sürümü yok",
+  "native.mods.paidNoOlder": "{name} için eski sürümler indirilemez (ücretli mod)"
 }

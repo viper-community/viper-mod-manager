@@ -612,6 +612,10 @@ struct UiStoreMod {
     /// The beta build stands in: version, url, sha256 and size are the beta's.
     #[serde(default)]
     on_beta: bool,
+    /// Earlier stable releases the store still serves, newest first (`history` in mods.json and
+    /// the signed index), so a player can go back to any of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    history: Vec<UiBuild>,
 }
 
 fn default_true() -> bool {
@@ -634,6 +638,9 @@ struct UiBuild {
     ui_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     min_viper_version: Option<String>,
+    /// The link ABI an earlier release ([`UiStoreMod::history`]) was built for, when listed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    abi: Option<u32>,
 }
 
 impl UiStoreMod {
@@ -658,6 +665,58 @@ impl UiStoreMod {
                 && b.sha256.len() == 64
                 && b.size > 0
         })
+    }
+
+    /// Earlier stable releases with a download, older than the stable release, newest first.
+    fn past_builds(&self) -> impl Iterator<Item = &UiBuild> {
+        self.history.iter().filter(|h| {
+            viper_patch::signed::is_newer(self.stable_version(), &h.version)
+                && (self.is_vise() || h.abi.is_none_or(|a| a == viper_patch::store::ABI))
+                && !h.url.is_empty()
+                && h.sha256.len() == 64
+                && h.size > 0
+        })
+    }
+
+    /// Every version the store offers, newest first: beta (when newer), stable, earlier releases.
+    fn versions(&self) -> Vec<String> {
+        let mut out: Vec<String> = self.live_beta().map(|b| b.version.clone()).into_iter().collect();
+        out.push(self.stable_version().to_string());
+        for h in self.past_builds() {
+            if !out.contains(&h.version) {
+                out.push(h.version.clone());
+            }
+        }
+        out
+    }
+
+    /// This mod at `version` (the stable release, the beta or an earlier release): that build's
+    /// version, download, hash and size. An earlier release keeps today's settings page and has no
+    /// minimum VIper. `None` when the store doesn't offer that version.
+    fn at_version(&self, version: &str) -> Option<UiStoreMod> {
+        let version = version.trim().trim_start_matches('v');
+        let mut m = self.clone();
+        let build = if self.version == version {
+            return Some(m);
+        } else if let Some(st) = self.stable.as_ref().filter(|st| st.version == version) {
+            st.clone()
+        } else if let Some(b) = self.live_beta().filter(|b| b.version == version) {
+            b.clone()
+        } else {
+            let h = self.past_builds().find(|h| h.version == version)?;
+            UiBuild { ui_url: self.ui_url.clone(), min_viper_version: None, ..h.clone() }
+        };
+        m.version = build.version;
+        m.url = build.url;
+        m.sha256 = build.sha256;
+        m.size = build.size;
+        if build.ui_url.is_some() {
+            m.ui_url = build.ui_url;
+        }
+        m.min_viper_version = build.min_viper_version;
+        m.stable = None;
+        m.on_beta = false;
+        Some(m)
     }
 }
 
@@ -688,6 +747,7 @@ fn apply_channels(mods: &mut [UiStoreMod], prefs: &viper_patch::rollback::Prefs)
             size: std::mem::replace(&mut m.size, b.size),
             ui_url: m.ui_url.clone(),
             min_viper_version: m.min_viper_version.clone(),
+            abi: None,
         });
         if b.ui_url.is_some() {
             m.ui_url = b.ui_url;
@@ -717,8 +777,16 @@ struct UiInstalledMod {
     native: bool,
     config_text: String,
     custom_ui_html: Option<String>,
-    /// The version the player rolled back to: no updates until they unpin it or pick Update.
+    /// The version auto-update is held at (auto-update off for this mod), if it is.
     pinned: Option<String>,
+    /// Updates install on their own (not pinned).
+    auto_update: bool,
+    /// Every version the player can switch to (store releases and builds kept on this PC), newest
+    /// first, the installed one marked.
+    versions: Vec<UiVersion>,
+    /// VIper's own VISE runtime listed as a mod (its versions are VISE releases; no settings,
+    /// on/off switch or uninstall).
+    framework_runtime: bool,
     /// Kept earlier builds it can roll back to (newest first; not the one installed).
     rollback: Vec<UiBackup>,
     /// The player gets beta versions of this mod.
@@ -738,6 +806,95 @@ struct UiInstalledMod {
     /// Bindable buttons declared via `viper::buttons!` (`VIPER_BUTTONS` PE export).
     #[serde(default)]
     buttons: Vec<crate::keybinds::ModButtonSpec>,
+}
+
+/// One version of an installed mod the player can switch to.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UiVersion {
+    version: String,
+    /// The one installed now.
+    installed: bool,
+    /// The store's current release (the beta, for a player on the beta channel).
+    latest: bool,
+    /// A beta build.
+    beta: bool,
+    /// A copy is kept on this PC (switching needs no download).
+    kept: bool,
+}
+
+/// The versions of a mod to offer: the store's (`store`, newest first; `latest` is the one
+/// auto-update picks, `beta` the store's beta build) and the builds kept on this PC (`kept`), with `installed` marked. Newest
+/// first by SemVer.
+fn version_list(store: &[String], latest: Option<&str>, beta: Option<&str>, kept: &[String], installed: Option<&str>) -> Vec<UiVersion> {
+    let mut out: Vec<UiVersion> = Vec::new();
+    for v in store.iter().chain(kept.iter()).chain(installed.map(str::to_string).iter()) {
+        if v.is_empty() || v == "unknown" || out.iter().any(|o| o.version == *v) {
+            continue;
+        }
+        out.push(UiVersion {
+            version: v.clone(),
+            installed: installed == Some(v.as_str()),
+            latest: latest == Some(v.as_str()),
+            beta: beta == Some(v.as_str()),
+            kept: kept.contains(v),
+        });
+    }
+    // `is_newer` is false for versions that don't parse: those keep their place at the end.
+    out.sort_by(|a, b| {
+        use viper_patch::signed::is_newer;
+        if is_newer(&a.version, &b.version) {
+            std::cmp::Ordering::Less
+        } else if is_newer(&b.version, &a.version) {
+            std::cmp::Ordering::Greater
+        } else {
+            std::cmp::Ordering::Equal
+        }
+    });
+    out
+}
+
+/// The VISE releases known from the last check (newest first), for VISE's version list.
+static VISE_RELEASES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// The name VIper's VISE runtime is listed under in My Mods.
+const VISE_RUNTIME_NAME: &str = "vise:runtime";
+
+/// VIper's VISE runtime as a My Mods entry (when it is installed): its version, VISE releases to
+/// switch to, and auto-update like any mod.
+fn vise_runtime_entry(game_dir: &Path) -> Option<UiInstalledMod> {
+    let installed = viper_patch::vise::installed_version(game_dir)?;
+    let releases = VISE_RELEASES.lock().map(|v| v.clone()).unwrap_or_default();
+    let latest = releases.first().cloned();
+    let pinned = viper_patch::rollback::pinned(game_dir, viper_patch::vise::PIN_KEY).map(|p| p.version);
+    let has_update = pinned.is_none() && latest.as_deref().is_some_and(|l| viper_patch::vise::is_newer_version(&installed, l));
+    Some(UiInstalledMod {
+        name: VISE_RUNTIME_NAME.into(),
+        display_name: "VISE (VI Script Extender)".into(),
+        file: viper_patch::vise::CORE_DLL.into(),
+        size: std::fs::metadata(viper_patch::vise::root_dir(game_dir).join(viper_patch::vise::CORE_DLL)).map_or(0, |m| m.len()),
+        enabled: true,
+        store_id: None,
+        store_version: Some(installed.clone()),
+        latest_version: latest.clone(),
+        has_update,
+        replaced_by: None,
+        native: false,
+        config_text: String::new(),
+        custom_ui_html: None,
+        auto_update: pinned.is_none(),
+        pinned,
+        versions: version_list(&releases, latest.as_deref(), None, &[], Some(&installed)),
+        framework_runtime: true,
+        rollback: Vec::new(),
+        beta_opt_in: false,
+        beta_version: None,
+        retired: Vec::new(),
+        framework: "vise".into(),
+        vise_kind: None,
+        thumbnail_url: None,
+        buttons: Vec::new(),
+    })
 }
 
 #[derive(Clone, Serialize)]
@@ -971,8 +1128,10 @@ enum IpcAction {
     StoreUpgradeAll,
     /// Put back a kept build of an installed mod (`file`) and pin it.
     ModRollback { file: String, sha256: String },
-    /// Let a rolled-back mod update again.
-    ModUnpin { file: String },
+    /// Auto-update on or off for installed mod `name` (`UiInstalledMod::name`; VISE's entry too).
+    ModSetAutoUpdate { name: String, enabled: bool },
+    /// Switch installed mod `name` (VISE's entry too) to `version`, older or newer.
+    ModInstallVersion { name: String, version: String },
     /// Beta versions of store mod `id` on or off.
     StoreSetBeta { id: String, enabled: bool },
     /// Beta versions for every mod without its own choice.
@@ -1665,6 +1824,49 @@ fn rollback_mod(game_dir: &Path, file: &str, sha256: &str, catalog: &[UiStoreMod
     })
 }
 
+/// Switches installed mod `m` to `version`: a build kept on this PC goes back in without a
+/// download; any other comes from the store (the signed index's history, else the catalog's).
+/// Going to a version auto-update wouldn't pick turns auto-update off for the mod (it stays
+/// there); the one it would pick leaves auto-update as it was. Returns the message for the player.
+fn switch_mod_version(game_dir: &Path, m: &UiInstalledMod, version: &str, catalog: &[UiStoreMod]) -> Result<String, String> {
+    let is_latest = m.latest_version.as_deref() == Some(version);
+    if let Some(b) = m.rollback.iter().find(|b| b.version == version) {
+        let msg = rollback_mod(game_dir, &m.file, &b.sha256, catalog)?;
+        if is_latest && m.pinned.is_none() {
+            viper_patch::rollback::unpin(game_dir, &m.file)?;
+        }
+        return Ok(msg);
+    }
+    let id = m.store_id.as_deref().ok_or_else(|| tr!("native.mods.notFromStore", name = m.display_name))?;
+    if crate::account::is_paid(id) {
+        return Err(tr!("native.mods.paidNoOlder", name = m.display_name));
+    }
+    match viper_patch::store::install_version(game_dir, id, version, |l| println!("{l}")) {
+        Ok(v) => {
+            sync_marketplace_from_store(game_dir, id, Some(&m.display_name));
+            Ok(tr!("native.mods.switchedVersion", name = m.display_name, version = v))
+        }
+        Err(store_err) => {
+            let cached = catalog.iter().find(|c| c.id == id).cloned();
+            let listed = fresh_catalog_mod(game_dir, id, cached)?;
+            let Some(build) = listed.at_version(version) else {
+                return Err(store_err);
+            };
+            install_catalog_build(game_dir, &build)?;
+            let auto_pick = listed.version == build.version;
+            if !auto_pick {
+                let file = build.file.clone();
+                viper_patch::rollback::pin(
+                    game_dir,
+                    &file,
+                    viper_patch::rollback::Pin { version: build.version.clone(), sha256: build.sha256.clone(), id: id.to_string() },
+                )?;
+            }
+            Ok(tr!("native.mods.switchedVersion", name = m.display_name, version = build.version))
+        }
+    }
+}
+
 /// `message` (a whole translated sentence about the failed file operation), with the advice for a
 /// folder Windows won't let VIper write to when that's why it failed.
 fn io_failed(message: String, err: &std::io::Error) -> String {
@@ -1880,7 +2082,7 @@ fn scan_installed_mods(game_dir: &Path, store_mods: &[UiStoreMod]) -> Vec<UiInst
                     _ => false,
                 });
         let latest_version = replaced_by.as_ref().map(|r| r.version.clone()).or(latest_version);
-        let rollback = kept
+        let rollback: Vec<UiBackup> = kept
             .iter()
             .filter(|b| b.file.eq_ignore_ascii_case(&dll_name))
             .filter(|b| !current_sha.as_deref().is_some_and(|h| h.eq_ignore_ascii_case(&b.sha256)))
@@ -1892,6 +2094,14 @@ fn scan_installed_mods(game_dir: &Path, store_mods: &[UiStoreMod]) -> Vec<UiInst
             .collect();
         let beta_opt_in = store_id.as_deref().is_some_and(|id| prefs.wants_beta(id));
         let beta_version = catalog_match.and_then(|c| c.live_beta()).map(|b| b.version.clone());
+        let kept_versions: Vec<String> = rollback.iter().map(|b: &UiBackup| b.version.clone()).collect();
+        let versions = if native || replaced_by.is_some() {
+            Vec::new()
+        } else {
+            let store = catalog_match.filter(|c| c.compatible).map(|c| c.versions()).unwrap_or_default();
+            let beta = catalog_match.and_then(|c| c.live_beta()).map(|b| b.version.as_str());
+            version_list(&store, catalog_match.map(|c| c.version.as_str()), beta, &kept_versions, installed_version.as_deref())
+        };
         let retired = store_id
             .as_deref()
             .map(|id| {
@@ -1925,6 +2135,9 @@ fn scan_installed_mods(game_dir: &Path, store_mods: &[UiStoreMod]) -> Vec<UiInst
             native,
             config_text,
             custom_ui_html,
+            auto_update: pinned.is_none(),
+            versions,
+            framework_runtime: false,
             pinned,
             rollback,
             beta_opt_in,
@@ -1952,10 +2165,19 @@ fn scan_installed_mods(game_dir: &Path, store_mods: &[UiStoreMod]) -> Vec<UiInst
         let installed_version = catalog_match
             .and_then(|m| m.installed.clone())
             .or(vm.version.clone());
-        let has_update = match (catalog_match, installed_version.as_deref()) {
-            (Some(c), Some(inst)) => viper_patch::signed::wants_update(inst, &c.version) && c.compatible,
-            _ => false,
-        };
+        let pinned = prefs.pin(&vm.file).map(|p| p.version.clone());
+        let has_update = pinned.is_none()
+            && match (catalog_match, installed_version.as_deref()) {
+                (Some(c), Some(inst)) => viper_patch::signed::wants_update(inst, &c.version) && c.compatible,
+                _ => false,
+            };
+        let versions = catalog_match
+            .filter(|c| c.compatible)
+            .map(|c| {
+                let beta = c.live_beta().map(|b| b.version.as_str());
+                version_list(&c.versions(), Some(&c.version), beta, &[], installed_version.as_deref())
+            })
+            .unwrap_or_default();
         let key = store_id.as_deref().unwrap_or(&vm.file);
         out.push(UiInstalledMod {
             name: format!("vise:{key}"),
@@ -1971,7 +2193,10 @@ fn scan_installed_mods(game_dir: &Path, store_mods: &[UiStoreMod]) -> Vec<UiInst
             native: false,
             config_text: String::new(),
             custom_ui_html: None,
-            pinned: None,
+            auto_update: pinned.is_none(),
+            pinned,
+            versions,
+            framework_runtime: false,
             rollback: Vec::new(),
             beta_opt_in: false,
             beta_version: None,
@@ -1983,6 +2208,7 @@ fn scan_installed_mods(game_dir: &Path, store_mods: &[UiStoreMod]) -> Vec<UiInst
         });
     }
 
+    out.extend(vise_runtime_entry(game_dir));
     out.sort_by(|a, b| a.display_name.to_ascii_lowercase().cmp(&b.display_name.to_ascii_lowercase()));
     out
 }
@@ -2163,6 +2389,10 @@ fn catalog_from_index(index: &viper_patch::signed::StoreIndex) -> Vec<UiStoreMod
                 "beta": m.beta.as_ref().filter(|b| b.abi.is_none_or(|a| a == m.abi)).map(|b| serde_json::json!({
                     "version": b.version, "url": b.url, "sha256": b.sha256, "size": b.size,
                 })),
+                "history": m.history.iter().map(|h| serde_json::json!({
+                    "version": h.version, "url": h.url, "sha256": h.sha256, "size": h.size,
+                    "abi": h.abi.unwrap_or(m.abi),
+                })).collect::<Vec<_>>(),
             });
             serde_json::from_value::<UiStoreMod>(v).ok()
         })
@@ -2213,11 +2443,18 @@ fn fresh_catalog_mod(game_dir: &Path, id: &str, cached: Option<UiStoreMod>) -> R
 }
 
 fn install_from_cloudflare(game_dir: &Path, id: &str, cached: Option<UiStoreMod>) -> Result<String, String> {
+    // Always fetch the live catalog first so Update/Reinstall never installs a stale cached build.
+    let m = fresh_catalog_mod(game_dir, id, cached)?;
+    install_catalog_build(game_dir, &m)
+}
+
+/// Installs catalog build `m` (any version of it). A mod with auto-update off keeps it off, at
+/// the version installed.
+fn install_catalog_build(game_dir: &Path, m: &UiStoreMod) -> Result<String, String> {
+    let id = m.id.as_str();
     let paid = crate::account::is_paid(id);
     // A paid mod has no public URL to download from: its SHA-256 is enough.
     let has_download = |m: &UiStoreMod| !m.sha256.is_empty() && (paid || !m.url.is_empty());
-    // Always fetch the live catalog first so Update/Reinstall never installs a stale cached build.
-    let m = fresh_catalog_mod(game_dir, id, cached)?;
     let validate_mod = |m: &UiStoreMod| -> Result<(), String> {
         if m.is_external() {
             return Err("This mod doesn't support VIper yet. Install it directly from developer.".into());
@@ -2243,8 +2480,8 @@ fn install_from_cloudflare(game_dir: &Path, id: &str, cached: Option<UiStoreMod>
         }
         Ok(())
     };
-    validate_mod(&m)?;
-    let data = get_store_dll(&m, paid)?;
+    validate_mod(m)?;
+    let data = get_store_dll(m, paid)?;
     if m.is_vise() {
         let exts = detect_external_vise_for_home(game_dir);
         if viper_patch::vise::installed_version(game_dir).is_none() {
@@ -2252,11 +2489,12 @@ fn install_from_cloudflare(game_dir: &Path, id: &str, cached: Option<UiStoreMod>
             let _ = viper_patch::vise::install_or_update(game_dir, &exts, false);
         }
         viper_patch::vise::install_store_mod(game_dir, &m.id, &m.version, &m.file, &data, &exts)?;
+        viper_patch::rollback::follow(game_dir, &m.file, &m.version, &m.sha256)?;
         return Ok(tr!("native.store.installed", name = m.name, version = m.version));
     }
     let mods_dir = viper_patch::mods::dir(game_dir);
     // Assets first: the DLL only goes in once everything it needs is there.
-    let assets = install_mod_assets(&mods_dir, &m)?;
+    let assets = install_mod_assets(&mods_dir, m)?;
     let prev = installed_version_label(game_dir, &m.file);
     viper_patch::rollback::keep_before_replace(
         game_dir,
@@ -2285,6 +2523,7 @@ fn install_from_cloudflare(game_dir: &Path, id: &str, cached: Option<UiStoreMod>
     );
     mp_state.save(&mods_dir);
     let _ = viper_patch::store::record_installed(game_dir, &m.id, &m.file, &m.version, &m.sha256);
+    viper_patch::rollback::follow(game_dir, &m.file, &m.version, &m.sha256)?;
     Ok(tr!("native.store.installed", name = m.name, version = m.version))
 }
 
@@ -2753,7 +2992,14 @@ fn spawn_vise_sync(hwnd: HWND, force: bool) {
     redraw_state();
     let hwnd_raw = hwnd as isize;
     std::thread::spawn(move || {
-        let auto = viper_patch::vise::Settings::load(&home).auto_update;
+        // VISE updates like any mod: unless it is pinned (auto-update off), or Update was asked for.
+        let releases = viper_patch::vise::fetch_releases().unwrap_or_default();
+        if !releases.is_empty() {
+            if let Ok(mut v) = VISE_RELEASES.lock() {
+                *v = releases.iter().map(|r| r.version.clone()).collect();
+            }
+        }
+        let auto = viper_patch::vise::auto_updates(&home);
         let (latest, toast) = if force || auto {
             match viper_patch::vise::install_or_update(&home, &exts, force) {
                 Ok((ver, updated)) => {
@@ -2772,10 +3018,7 @@ fn spawn_vise_sync(hwnd: HWND, force: bool) {
                 }
             }
         } else {
-            match viper_patch::vise::fetch_latest_release() {
-                Ok(r) => (Some(r.version), None),
-                Err(_) => (None, None),
-            }
+            (releases.first().map(|r| r.version.clone()), None)
         };
         post_msg(hwnd_raw as HWND, Msg::ViseUpdated { latest, toast });
     });
@@ -5639,10 +5882,8 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                     // Refresh the catalog entry so Update/Install compares against the live version,
                     // never a stale in-memory cache from when the launcher was opened.
                     let latest = fresh_catalog_mod(&dir, &id, cached.clone()).ok().or(cached);
-                    // Update picked by hand: a rollback's pin is over.
-                    if let Some(m) = latest.as_ref().filter(|m| is_safe_mod_file(&m.file)) {
-                        let _ = viper_patch::rollback::unpin(&dir, &m.file);
-                    }
+                    // Update picked by hand: a mod with auto-update off keeps it off, at the new
+                    // version (`store::install` and `install_catalog_build` move its pin).
                     // A paid mod only downloads through the account, never the index's public URL.
                     let msg = if crate::account::is_paid(&id) {
                         install_from_cloudflare(&dir, &id, latest.clone()).unwrap_or_else(|e| tr!("native.account.installFailed", error = e))
@@ -5780,18 +6021,98 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                 });
             }
         }
-        IpcAction::ModUnpin { file } => {
-            {
+        IpcAction::ModSetAutoUpdate { name, enabled } => {
+            let dir = mods_base();
+            let update_id = {
                 let mut s = state();
-                if let Some(dir) = Some(mods_base()) {
-                    s.toast = Some(match viper_patch::rollback::unpin(&dir, &file) {
-                        Ok(_) => tr!("native.mods.unpinned", name = default_display_name(mod_stem(&file))),
-                        Err(e) => tr!("native.mods.unpinFailed", file = file, error = e),
-                    });
-                    s.installed_mods = scan_installed_mods(&dir, &s.store_mods);
-                }
-            }
+                let found = s.installed_mods.iter().find(|m| m.name == name).cloned();
+                let res = match &found {
+                    Some(m) if m.framework_runtime => viper_patch::vise::set_auto_update(&dir, enabled),
+                    Some(m) => {
+                        let sha = viper_patch::rollback::player_copy(&dir, &m.file)
+                            .and_then(|p| file_sha256_hex(&p))
+                            .unwrap_or_default();
+                        viper_patch::rollback::set_auto_update(
+                            &dir,
+                            &m.file,
+                            enabled,
+                            m.store_version.as_deref().unwrap_or(""),
+                            &sha,
+                            m.store_id.as_deref().unwrap_or(""),
+                        )
+                    }
+                    None => Err(tr!("native.mods.notFound", name = name)),
+                };
+                let label = found.as_ref().map_or(name.clone(), |m| m.display_name.clone());
+                s.toast = Some(match res {
+                    Ok(()) if enabled => tr!("native.mods.autoUpdateOn", name = label),
+                    Ok(()) => tr!(
+                        "native.mods.autoUpdateOff",
+                        name = label,
+                        version = found.as_ref().and_then(|m| m.store_version.clone()).unwrap_or_default()
+                    ),
+                    Err(e) => tr!("native.mods.autoUpdateFailed", name = label, error = e),
+                });
+                s.installed_mods = scan_installed_mods(&dir, &s.store_mods);
+                refresh_vise_in_state(&mut s);
+                // Turned back on: it catches up now, not on the next start.
+                s.installed_mods
+                    .iter()
+                    .find(|m| m.name == name && enabled && m.has_update)
+                    .map(|m| (m.framework_runtime, m.store_id.clone()))
+            };
             redraw_state();
+            match update_id {
+                Some((true, _)) => spawn_vise_sync(hwnd, false),
+                Some((false, Some(id))) => handle_ipc(hwnd, &serde_json::json!({ "type": "store_install", "id": id }).to_string()),
+                _ => {}
+            }
+        }
+        IpcAction::ModInstallVersion { name, version } => {
+            let dir = mods_base();
+            let (found, catalog) = {
+                let s = state();
+                (s.installed_mods.iter().find(|m| m.name == name).cloned(), s.store_mods.clone())
+            };
+            let Some(m) = found else {
+                state().toast = Some(tr!("native.mods.notFound", name = name));
+                redraw_state();
+                return;
+            };
+            let hwnd_raw = hwnd as isize;
+            if m.framework_runtime {
+                {
+                    let mut s = state();
+                    if s.vise_busy {
+                        return;
+                    }
+                    s.vise_busy = true;
+                }
+                redraw_state();
+                std::thread::spawn(move || {
+                    let toast = Some(match viper_patch::vise::install_version(&dir, &version) {
+                        Ok(v) => tr!("native.mods.switchedVersion", name = m.display_name, version = v),
+                        Err(e) => tr!("native.mods.switchFailed", name = m.display_name, version = version, error = e),
+                    });
+                    let latest = VISE_RELEASES.lock().ok().and_then(|v| v.first().cloned());
+                    post_msg(hwnd_raw as HWND, Msg::ViseUpdated { latest, toast });
+                });
+                return;
+            }
+            // The release auto-update would pick, with no copy kept here: the ordinary Update.
+            if m.latest_version.as_deref() == Some(version.as_str()) && !m.rollback.iter().any(|b| b.version == version) {
+                if let Some(id) = m.store_id.clone() {
+                    handle_ipc(hwnd, &serde_json::json!({ "type": "store_install", "id": id }).to_string());
+                }
+                return;
+            }
+            state().store_busy_id = Some(m.store_id.clone().unwrap_or_else(|| m.file.clone()));
+            redraw_state();
+            std::thread::spawn(move || {
+                let msg = switch_mod_version(&dir, &m, &version, &catalog)
+                    .unwrap_or_else(|e| tr!("native.mods.switchFailed", name = m.display_name, version = version, error = e));
+                post_msg(hwnd_raw as HWND, Msg::StoreActionDone(Some(msg)));
+            });
         }
         IpcAction::StoreSetBeta { id, enabled } => {
             set_channel(|dir| viper_patch::rollback::set_beta(dir, &id, enabled));
@@ -7797,6 +8118,7 @@ mod supersede_tests {
             source: String::new(),
             license: String::new(),
             beta: None,
+            history: Vec::new(),
         };
         let here = viper_patch::store::runs_here(&m("x", 0, '1'));
         let abi_here = if here { 0 } else { 2 };
@@ -8294,6 +8616,56 @@ mod supersede_tests {
         assert_eq!(list[0].rollback.iter().map(|b| b.version.as_str()).collect::<Vec<_>>(), ["0.2.5"], "and it can go forward again");
         viper_patch::rollback::unpin(&game, &m.file).unwrap();
         assert!(listing(&game, &m)[0].has_update);
+        let _ = std::fs::remove_dir_all(&game);
+    }
+
+    #[test]
+    fn every_store_version_and_kept_build_is_offered_and_auto_update_is_the_pin() {
+        let mut m = with_beta(listed_mod("x", "viper_x.dll", "0.4.0", b"0.4.0 build"), "0.5.0-beta.1", b"beta");
+        let past = |v: &str, abi: Option<u32>| UiBuild {
+            version: v.into(),
+            url: format!("https://viper-mods.com/mods/v/x/{v}/viper_x.dll"),
+            sha256: "a".repeat(64),
+            size: 3,
+            abi,
+            ..Default::default()
+        };
+        m.history = vec![past("0.3.0", None), past("0.2.0", Some(viper_patch::store::ABI + 1)), past("0.4.0", None), past("0.1.0", None)];
+        assert_eq!(m.versions(), ["0.5.0-beta.1", "0.4.0", "0.3.0", "0.1.0"], "other ABI and not-older rows left out");
+        let old = m.at_version("v0.3.0").unwrap();
+        assert_eq!((old.version.as_str(), old.url.as_str()), ("0.3.0", "https://viper-mods.com/mods/v/x/0.3.0/viper_x.dll"));
+        assert_eq!(m.at_version("0.5.0-beta.1").unwrap().sha256, viper_patch::signed::sha256_hex(b"beta"));
+        assert!(m.at_version("0.2.0").is_none());
+        // On the beta channel the stable release is still offered.
+        let mut list = vec![m.clone()];
+        let mut prefs = viper_patch::rollback::Prefs::default();
+        prefs.beta.insert("x".into(), true);
+        apply_channels(&mut list, &prefs);
+        assert_eq!(list[0].at_version("0.4.0").unwrap().sha256, viper_patch::signed::sha256_hex(b"0.4.0 build"));
+
+        let v = version_list(&m.versions(), Some("0.4.0"), Some("0.5.0-beta.1"), &["0.3.5".into(), "unknown".into()], Some("0.3.5"));
+        let names: Vec<&str> = v.iter().map(|v| v.version.as_str()).collect();
+        assert_eq!(names, ["0.5.0-beta.1", "0.4.0", "0.3.5", "0.3.0", "0.1.0"]);
+        assert!(v[0].beta && v[1].latest && v[2].installed && v[2].kept && !v[3].kept);
+
+        let game = tmp_game("versions");
+        let mods = viper_patch::mods::dir(&game);
+        std::fs::write(mods.join("viper_x.dll"), b"0.4.0 build").unwrap();
+        let mut st = MarketplaceState::load(&mods);
+        st.installed.insert("x".into(), MarketplaceRecord {
+            file: "viper_x.dll".into(),
+            name: "X".into(),
+            version: "0.4.0".into(),
+            sha256: viper_patch::signed::sha256_hex(b"0.4.0 build"),
+            assets: Vec::new(),
+        });
+        st.save(&mods);
+        let l = listing(&game, &m);
+        assert!(l[0].auto_update && l[0].pinned.is_none());
+        assert_eq!(l[0].versions.iter().find(|v| v.installed).map(|v| v.version.as_str()), Some("0.4.0"));
+        viper_patch::rollback::set_auto_update(&game, "viper_x.dll", false, "0.4.0", "", "x").unwrap();
+        let l = listing(&game, &m);
+        assert!(!l[0].auto_update && l[0].pinned.as_deref() == Some("0.4.0"));
         let _ = std::fs::remove_dir_all(&game);
     }
 

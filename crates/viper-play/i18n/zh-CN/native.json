@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "无法保存配置 {path}：{error}",
   "native.mods.toggleFailed": "无法切换 {name}（{path}）：{error}",
   "native.mods.uninstalled": "已卸载 {name}",
-  "native.mods.unpinFailed": "无法取消锁定 {file}：{error}",
-  "native.mods.unpinned": "{name} 将重新获取更新",
   "native.mp.dialFailed": "{error}。{instructions}",
   "native.mp.gameNotListed": "该游戏已不在列表中：请刷新列表",
   "native.mp.joinQueued": "游戏启动后将加入“{name}”：VIper 准备就绪后请点击“开始游戏”",
@@ -304,5 +302,13 @@
   "native.account.buyOpened": "商店页面已在浏览器中打开。购买后返回并点击“刷新购买”。",
   "native.account.noStorePage": "此模组还没有商店页面。",
   "native.account.signedIn": "已登录为 @{name}。",
-  "native.account.sessionExpired": "会话已结束，请重新登录。"
+  "native.account.sessionExpired": "会话已结束，请重新登录。",
+  "native.mods.notFound": "{name} 未安装",
+  "native.mods.autoUpdateOn": "{name} 将自动更新",
+  "native.mods.autoUpdateOff": "自动更新已关闭：{name} 保持在 v{version}",
+  "native.mods.autoUpdateFailed": "无法更改 {name} 的自动更新：{error}",
+  "native.mods.switchedVersion": "{name} 现在是 v{version}",
+  "native.mods.switchFailed": "无法将 {name} 切换到 v{version}：{error}",
+  "native.mods.notFromStore": "{name} 不是从商店安装的，因此 VIper 没有它的其他版本",
+  "native.mods.paidNoOlder": "无法下载 {name} 的旧版本（付费模组）"
 }

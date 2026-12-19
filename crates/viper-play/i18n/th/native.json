@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "บันทึกการตั้งค่า {path} ไม่ได้: {error}",
   "native.mods.toggleFailed": "เปิด/ปิด {name} ที่ {path} ไม่ได้: {error}",
   "native.mods.uninstalled": "ถอนการติดตั้ง {name} แล้ว",
-  "native.mods.unpinFailed": "เลิกปักหมุด {file} ไม่ได้: {error}",
-  "native.mods.unpinned": "{name} จะได้รับอัปเดตอีกครั้ง",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "เกมนั้นไม่อยู่ในรายการแล้ว: รีเฟรชรายการ",
   "native.mp.joinQueued": "จะเข้าร่วม \"{name}\" เมื่อเกมเริ่ม: กดเล่นเมื่อ VIper พร้อม",
@@ -304,5 +302,13 @@
   "native.account.buyOpened": "เปิดหน้าร้านค้าในเบราว์เซอร์แล้ว หลังซื้อเสร็จให้กลับมากดรีเฟรชการซื้อ",
   "native.account.noStorePage": "ม็อดนี้ยังไม่มีหน้าร้านค้า",
   "native.account.signedIn": "ลงชื่อเข้าใช้เป็น @{name} แล้ว",
-  "native.account.sessionExpired": "เซสชันหมดอายุ ลงชื่อเข้าใช้อีกครั้ง"
+  "native.account.sessionExpired": "เซสชันหมดอายุ ลงชื่อเข้าใช้อีกครั้ง",
+  "native.mods.notFound": "ไม่ได้ติดตั้ง {name}",
+  "native.mods.autoUpdateOn": "{name} จะอัปเดตอัตโนมัติ",
+  "native.mods.autoUpdateOff": "ปิดอัปเดตอัตโนมัติอยู่: {name} คงอยู่ที่ v{version}",
+  "native.mods.autoUpdateFailed": "เปลี่ยนการอัปเดตอัตโนมัติของ {name} ไม่ได้: {error}",
+  "native.mods.switchedVersion": "{name} เป็น v{version} แล้ว",
+  "native.mods.switchFailed": "เปลี่ยน {name} เป็น v{version} ไม่ได้: {error}",
+  "native.mods.notFromStore": "{name} ไม่ได้ติดตั้งจากสโตร์ VIper จึงไม่มีเวอร์ชันอื่นของม็อดนี้",
+  "native.mods.paidNoOlder": "ดาวน์โหลดเวอร์ชันเก่าของ {name} ไม่ได้ (ม็อดแบบเสียเงิน)"
 }

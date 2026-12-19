@@ -32,6 +32,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use viper_layout::ABI_VERSION;
 
+/// The link ABI this VIper's mods are built for.
+pub const ABI: u32 = ABI_VERSION;
+
 use crate::fetch::write_atomic;
 use crate::mods;
 use crate::signed::{self, sha256_hex, Replaced, StoreIndex, StoreMod, MAX_DOC};
@@ -532,9 +535,61 @@ pub fn install(dir: &Path, id: &str, log: fn(&str)) -> Result<String, String> {
     }
     install_from(dir, m, &mut state, log)?;
     state.save(dir)?;
-    // Asked for by hand: a pin from a rollback is over.
-    crate::rollback::unpin(dir, &m.file)?;
+    // Asked for by hand: a mod with auto-update off keeps it off, at the new version.
+    crate::rollback::follow(dir, &m.file, &m.version, &m.sha256)?;
     Ok(m.version.clone())
+}
+
+/// Installs store mod `id` at `version`: the current release, the beta build or an earlier release
+/// the index lists in its history. Going back to an older build (or to any build that isn't the
+/// one this player's channel gets) turns auto-update off for the mod, so it stays there; picking
+/// the build auto-update would pick leaves auto-update as it was. Returns the version installed.
+pub fn install_version(dir: &Path, id: &str, version: &str, log: fn(&str)) -> Result<String, String> {
+    let mut state = State::load(dir)?;
+    state.prune(dir);
+    let index = fetch_published_index(&mut state, log)?;
+    disable_revoked(dir, &index, &mut state, log)?;
+    install_version_from(dir, &index, id, version, &mut state, log, |m| download(m, log))
+}
+
+fn install_version_from(
+    dir: &Path,
+    index: &StoreIndex,
+    id: &str,
+    version: &str,
+    state: &mut State,
+    log: fn(&str),
+    fetch: impl FnOnce(&StoreMod) -> Result<Vec<u8>, String>,
+) -> Result<String, String> {
+    let listed = index
+        .mods
+        .iter()
+        .chain(index.vise_mods.iter())
+        .find(|m| m.id == id)
+        .ok_or_else(|| format!("the store has no mod `{id}`"))?;
+    let m = listed
+        .at_version(version)
+        .ok_or_else(|| format!("the store no longer offers {} v{version}", listed.name))?;
+    if index.revoked.iter().any(|r| r.sha256.eq_ignore_ascii_case(&m.sha256)) {
+        return Err(format!("{} {} was withdrawn from the store", m.id, m.version));
+    }
+    install_with(dir, &m, state, log, fetch)?;
+    state.save(dir)?;
+    let auto_pick = listed.on_channel(crate::rollback::Prefs::load(dir).wants_beta(id));
+    if m.version == auto_pick.version {
+        crate::rollback::follow(dir, &m.file, &m.version, &m.sha256)?;
+    } else {
+        crate::rollback::pin(
+            dir,
+            &m.file,
+            crate::rollback::Pin {
+                version: m.version.clone(),
+                sha256: m.sha256.clone(),
+                id: m.id.clone(),
+            },
+        )?;
+    }
+    Ok(m.version)
 }
 
 /// Installs `m` (already from a checked index) and records it in `state`.
@@ -803,7 +858,49 @@ mod tests {
             source: String::new(),
             license: String::new(),
             beta: None,
+            history: Vec::new(),
         }
+    }
+
+    #[test]
+    fn an_older_release_can_be_installed_and_holds_the_mod_there() {
+        let d = tmp("install-version");
+        let mut st = State::default();
+        let mut m = StoreMod { version: "0.3.0".into(), ..listed("viper_coords.dll", b"build three") };
+        m.history = vec![signed::PastBuild {
+            version: "0.1.0".into(),
+            url: "https://example.invalid/v/coords/0.1.0/viper_coords.dll".into(),
+            sha256: sha256_hex(b"build one"),
+            size: 9,
+            abi: None,
+        }];
+        let idx = StoreIndex {
+            kind: signed::KIND_STORE.into(),
+            format: signed::FORMAT,
+            expires: u64::MAX,
+            serial: 1,
+            mods: vec![m.clone()],
+            vise_mods: Vec::new(),
+            replaced: Vec::new(),
+            revoked: Vec::new(),
+        };
+        install_with(&d, &m, &mut st, |_| {}, |_| Ok(b"build three".to_vec())).unwrap();
+        let v = install_version_from(&d, &idx, "coords", "v0.1.0", &mut st, |_| {}, |_| Ok(b"build one".to_vec())).unwrap();
+        assert_eq!(v, "0.1.0");
+        assert_eq!(std::fs::read(mods::dir(&d).join("viper_coords.dll")).unwrap(), b"build one");
+        assert_eq!(State::load(&d).unwrap().installed["coords"].version, "0.1.0");
+        // Auto-update off, at 0.1.0, and the newer build is kept locally too.
+        assert_eq!(crate::rollback::pinned(&d, "viper_coords.dll").unwrap().version, "0.1.0");
+        assert!(crate::rollback::list(&d, "viper_coords.dll").iter().any(|b| b.version == "0.3.0"));
+        // A version the store doesn't offer, or a withdrawn one, is refused.
+        assert!(install_version_from(&d, &idx, "coords", "0.2.0", &mut st, |_| {}, |_| unreachable!()).is_err());
+        let mut revoked = idx.clone();
+        revoked.revoked = vec![signed::Revoked { sha256: sha256_hex(b"build three"), reason: String::new() }];
+        assert!(install_version_from(&d, &revoked, "coords", "0.3.0", &mut st, |_| {}, |_| unreachable!()).is_err());
+        // Back to the release auto-update would pick: the hold moves with it (still off).
+        install_version_from(&d, &idx, "coords", "0.3.0", &mut st, |_| {}, |_| Ok(b"build three".to_vec())).unwrap();
+        assert_eq!(crate::rollback::pinned(&d, "viper_coords.dll").unwrap().version, "0.3.0");
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

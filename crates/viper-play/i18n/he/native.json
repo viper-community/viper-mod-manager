@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "לא ניתן לשמור את ההגדרות {path}: {error}",
   "native.mods.toggleFailed": "לא ניתן להחליף את המצב של {name} ב-{path}: {error}",
   "native.mods.uninstalled": "ההתקנה של {name} הוסרה",
-  "native.mods.unpinFailed": "לא ניתן לבטל את הנעיצה של {file}: {error}",
-  "native.mods.unpinned": "{name} יקבל שוב עדכונים",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "המשחק הזה כבר לא ברשימה: רעננו את הרשימה",
   "native.mp.joinQueued": "ההצטרפות ל-„{name}” תתבצע כשהמשחק יעלה: לחצו „שחק” כש-VIper מוכן",
@@ -318,5 +316,13 @@
   "native.account.buyOpened": "דף החנות פתוח בדפדפן. אחרי הקנייה, חזור ולחץ על רענון רכישות.",
   "native.account.noStorePage": "למוד הזה אין עדיין דף בחנות.",
   "native.account.signedIn": "מחובר בתור @{name}.",
-  "native.account.sessionExpired": "ההתחברות שלך פגה. התחבר שוב."
+  "native.account.sessionExpired": "ההתחברות שלך פגה. התחבר שוב.",
+  "native.mods.notFound": "{name} לא מותקן",
+  "native.mods.autoUpdateOn": "{name} יתעדכן אוטומטית",
+  "native.mods.autoUpdateOff": "העדכון האוטומטי כבוי: {name} נשאר ב־v{version}",
+  "native.mods.autoUpdateFailed": "לא ניתן לשנות את העדכון האוטומטי של {name}: {error}",
+  "native.mods.switchedVersion": "{name} עכשיו ב־v{version}",
+  "native.mods.switchFailed": "לא ניתן להעביר את {name} ל־v{version}: {error}",
+  "native.mods.notFromStore": "{name} לא הותקן מהחנות, לכן אין ל־VIper גרסאות אחרות שלו",
+  "native.mods.paidNoOlder": "לא ניתן להוריד גרסאות קודמות של {name} (מוד בתשלום)"
 }

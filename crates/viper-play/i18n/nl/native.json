@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Kon config {path} niet opslaan: {error}",
   "native.mods.toggleFailed": "Kon {name} in {path} niet aan/uit zetten: {error}",
   "native.mods.uninstalled": "{name} verwijderd",
-  "native.mods.unpinFailed": "Kon {file} niet losmaken: {error}",
-  "native.mods.unpinned": "{name} krijgt weer updates",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Die game staat niet meer in de lijst: vernieuw de lijst",
   "native.mp.joinQueued": "Je gaat naar \"{name}\" zodra de game start: druk op Spelen als VIper klaar is",
@@ -311,5 +309,13 @@
   "native.account.buyOpened": "De winkelpagina is geopend in je browser. Kom na het kopen terug en klik op Aankopen vernieuwen.",
   "native.account.noStorePage": "Deze mod heeft nog geen winkelpagina.",
   "native.account.signedIn": "Aangemeld als @{name}.",
-  "native.account.sessionExpired": "Je sessie is verlopen. Meld je opnieuw aan."
+  "native.account.sessionExpired": "Je sessie is verlopen. Meld je opnieuw aan.",
+  "native.mods.notFound": "{name} is niet geïnstalleerd",
+  "native.mods.autoUpdateOn": "{name} wordt automatisch bijgewerkt",
+  "native.mods.autoUpdateOff": "Automatisch bijwerken staat uit: {name} blijft op v{version}",
+  "native.mods.autoUpdateFailed": "Kon automatisch bijwerken voor {name} niet wijzigen: {error}",
+  "native.mods.switchedVersion": "{name} is nu v{version}",
+  "native.mods.switchFailed": "Kon {name} niet naar v{version} overschakelen: {error}",
+  "native.mods.notFromStore": "{name} is niet uit de store geïnstalleerd, dus VIper heeft er geen andere versies van",
+  "native.mods.paidNoOlder": "Oudere versies van {name} kunnen niet worden gedownload (betaalde mod)"
 }

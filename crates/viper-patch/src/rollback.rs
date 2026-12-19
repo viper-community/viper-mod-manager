@@ -14,9 +14,12 @@
 //! writes the old build over the copy the player uses (a turned-off mod stays off) and **pins**
 //! it.
 //!
-//! **Pins** (`mods/.mod-channels.toml`, by file name): a pinned mod is never updated, replaced or
-//! re-seeded automatically and shows no update, until the player unpins it or asks for the update
-//! by hand.
+//! **Pins** (`mods/.mod-channels.toml`, by file name) are the per-mod "auto-update off" switch: a
+//! pinned mod is never updated, replaced or re-seeded automatically, until the player turns
+//! auto-update back on ([`unpin`]). Going back to an older build (a rollback or an older store
+//! release) pins it, so it doesn't jump forward again on the next start. An update picked by hand
+//! keeps auto-update off and moves the pin to the new version ([`follow`]). VIper's VISE runtime
+//! is pinned the same way, under the key [`crate::vise::PIN_KEY`].
 //!
 //! **Channels** (same file): a mod the player opted into beta versions for (or every mod, with the
 //! beta default on) gets the store's beta build when there is one newer than the stable release
@@ -137,6 +140,36 @@ pub fn unpin(game_dir: &Path, file: &str) -> Result<bool, String> {
         p.save(game_dir)?;
     }
     Ok(was)
+}
+
+/// Moves the pin on `file` (if there is one) to the build just installed by hand: auto-update
+/// stays off, at the new version.
+pub fn follow(game_dir: &Path, file: &str, version: &str, sha256: &str) -> Result<(), String> {
+    let mut p = Prefs::load(game_dir);
+    let Some(pin) = p.pinned.get_mut(&file.to_ascii_lowercase()) else { return Ok(()) };
+    pin.version = version.to_string();
+    pin.sha256 = sha256.to_string();
+    p.save(game_dir)
+}
+
+/// Turns auto-update on (unpins) or off (pins at `version` / `sha256`, the build installed now)
+/// for `file`.
+pub fn set_auto_update(game_dir: &Path, file: &str, on: bool, version: &str, sha256: &str, id: &str) -> Result<(), String> {
+    if on {
+        return unpin(game_dir, file).map(|_| ());
+    }
+    if pinned(game_dir, file).is_some() {
+        return Ok(());
+    }
+    pin(
+        game_dir,
+        file,
+        Pin {
+            version: version.to_string(),
+            sha256: sha256.to_string(),
+            id: id.to_string(),
+        },
+    )
 }
 
 /// Turns beta versions on or off for store mod `id`.
@@ -433,6 +466,23 @@ mod tests {
         let p = pinned(&d, "VIPER_COORDS.DLL").unwrap();
         assert_eq!((p.version.as_str(), p.id.as_str()), ("0.1.0", "coords"));
         assert!(unpin(&d, "viper_coords.dll").unwrap());
+        assert!(pinned(&d, "viper_coords.dll").is_none());
+    }
+
+    #[test]
+    fn auto_update_off_is_a_pin_that_follows_updates_by_hand() {
+        let d = tmp("auto-update");
+        follow(&d, "viper_coords.dll", "0.3.0", "aa").unwrap();
+        assert!(pinned(&d, "viper_coords.dll").is_none(), "follow never pins");
+        set_auto_update(&d, "viper_coords.dll", false, "0.2.0", "bb", "coords").unwrap();
+        assert_eq!(pinned(&d, "viper_coords.dll").unwrap().version, "0.2.0");
+        // Off twice keeps the first pin.
+        set_auto_update(&d, "viper_coords.dll", false, "0.9.0", "cc", "coords").unwrap();
+        assert_eq!(pinned(&d, "viper_coords.dll").unwrap().version, "0.2.0");
+        follow(&d, "VIPER_COORDS.dll", "0.3.0", "aa").unwrap();
+        let p = pinned(&d, "viper_coords.dll").unwrap();
+        assert_eq!((p.version.as_str(), p.sha256.as_str(), p.id.as_str()), ("0.3.0", "aa", "coords"));
+        set_auto_update(&d, "viper_coords.dll", true, "", "", "").unwrap();
         assert!(pinned(&d, "viper_coords.dll").is_none());
     }
 

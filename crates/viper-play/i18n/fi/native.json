@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Asetusten {path} tallennus epäonnistui: {error}",
   "native.mods.toggleFailed": "Modin {name} kytkeminen epäonnistui ({path}): {error}",
   "native.mods.uninstalled": "{name} poistettu asennuksista",
-  "native.mods.unpinFailed": "Tiedoston {file} vapautus epäonnistui: {error}",
-  "native.mods.unpinned": "{name} saa taas päivityksiä",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Peli ei ole enää listalla: päivitä lista",
   "native.mp.joinQueued": "Liityt peliin \"{name}\", kun peli käynnistyy: paina Pelaa, kun VIper on valmis",
@@ -311,5 +309,13 @@
   "native.account.buyOpened": "Kaupan sivu on auki selaimessa. Palaa oston jälkeen ja paina Päivitä ostot.",
   "native.account.noStorePage": "Tällä modilla ei ole vielä kauppasivua.",
   "native.account.signedIn": "Kirjautuneena: @{name}.",
-  "native.account.sessionExpired": "Istuntosi päättyi. Kirjaudu uudelleen."
+  "native.account.sessionExpired": "Istuntosi päättyi. Kirjaudu uudelleen.",
+  "native.mods.notFound": "{name} ei ole asennettu",
+  "native.mods.autoUpdateOn": "{name} päivittyy automaattisesti",
+  "native.mods.autoUpdateOff": "Automaattinen päivitys on pois: {name} pysyy versiossa v{version}",
+  "native.mods.autoUpdateFailed": "Kohteen {name} automaattista päivitystä ei voitu muuttaa: {error}",
+  "native.mods.switchedVersion": "{name} on nyt v{version}",
+  "native.mods.switchFailed": "Kohdetta {name} ei voitu vaihtaa versioon v{version}: {error}",
+  "native.mods.notFromStore": "{name} ei ole asennettu kaupasta, joten VIperillä ei ole siitä muita versioita",
+  "native.mods.paidNoOlder": "Kohteen {name} vanhempia versioita ei voi ladata (maksullinen modi)"
 }

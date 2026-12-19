@@ -550,6 +550,9 @@ struct SourceMod {
     /// A beta build for players who opted in (`signed::StoreMod::beta`).
     #[serde(default)]
     beta: Option<signed::BetaBuild>,
+    /// Earlier releases the site still serves (`signed::StoreMod::history`).
+    #[serde(default)]
+    history: Vec<signed::PastBuild>,
 }
 
 #[derive(Deserialize)]
@@ -602,6 +605,7 @@ fn store_index(args: &[String]) {
             source: m.source,
             license: m.license,
             beta: m.beta.map(|b| signed::BetaBuild { url: b.url.replace("{tag}", tag), ..b }),
+            history: m.history,
         }
     };
     let mut mods = Vec::new();

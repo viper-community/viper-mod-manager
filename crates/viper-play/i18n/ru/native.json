@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Не удалось сохранить настройки {path}: {error}",
   "native.mods.toggleFailed": "Не удалось переключить {name} в {path}: {error}",
   "native.mods.uninstalled": "Удалён {name}",
-  "native.mods.unpinFailed": "Не удалось открепить {file}: {error}",
-  "native.mods.unpinned": "{name} снова будет получать обновления",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Этой игры больше нет в списке: обновите список",
   "native.mp.joinQueued": "Подключение к «{name}» произойдёт при запуске игры: нажмите «Играть», когда VIper будет готов",
@@ -325,5 +323,13 @@
   "native.account.buyOpened": "Страница магазина открыта в браузере. После покупки вернитесь и нажмите «Обновить покупки».",
   "native.account.noStorePage": "У этого мода пока нет страницы в магазине.",
   "native.account.signedIn": "Вы вошли как @{name}.",
-  "native.account.sessionExpired": "Сеанс завершён. Войдите снова."
+  "native.account.sessionExpired": "Сеанс завершён. Войдите снова.",
+  "native.mods.notFound": "{name} не установлен",
+  "native.mods.autoUpdateOn": "{name} будет обновляться автоматически",
+  "native.mods.autoUpdateOff": "Автообновление выключено: {name} остаётся на v{version}",
+  "native.mods.autoUpdateFailed": "Не удалось изменить автообновление для {name}: {error}",
+  "native.mods.switchedVersion": "{name} теперь v{version}",
+  "native.mods.switchFailed": "Не удалось перевести {name} на v{version}: {error}",
+  "native.mods.notFromStore": "{name} установлен не из магазина, поэтому у VIper нет других его версий",
+  "native.mods.paidNoOlder": "Старые версии {name} нельзя скачать (платный мод)"
 }

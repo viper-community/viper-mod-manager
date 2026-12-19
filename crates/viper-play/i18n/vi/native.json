@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Không lưu được cấu hình {path}: {error}",
   "native.mods.toggleFailed": "Không bật/tắt được {name} tại {path}: {error}",
   "native.mods.uninstalled": "Đã gỡ {name}",
-  "native.mods.unpinFailed": "Không bỏ ghim được {file}: {error}",
-  "native.mods.unpinned": "{name} sẽ nhận cập nhật trở lại",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Trận đó không còn trong danh sách: hãy làm mới danh sách",
   "native.mp.joinQueued": "Sẽ vào \"{name}\" khi game khởi động: nhấn Chơi khi VIper sẵn sàng",
@@ -304,5 +302,13 @@
   "native.account.buyOpened": "Trang cửa hàng đã mở trong trình duyệt. Sau khi mua, hãy quay lại và nhấn Làm mới giao dịch mua.",
   "native.account.noStorePage": "Mod này chưa có trang cửa hàng.",
   "native.account.signedIn": "Đã đăng nhập với tên @{name}.",
-  "native.account.sessionExpired": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại."
+  "native.account.sessionExpired": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
+  "native.mods.notFound": "{name} chưa được cài",
+  "native.mods.autoUpdateOn": "{name} sẽ tự động cập nhật",
+  "native.mods.autoUpdateOff": "Tự động cập nhật đang tắt: {name} giữ ở v{version}",
+  "native.mods.autoUpdateFailed": "Không thể thay đổi tự động cập nhật cho {name}: {error}",
+  "native.mods.switchedVersion": "{name} hiện là v{version}",
+  "native.mods.switchFailed": "Không thể chuyển {name} sang v{version}: {error}",
+  "native.mods.notFromStore": "{name} không được cài từ cửa hàng, nên VIper không có phiên bản khác của nó",
+  "native.mods.paidNoOlder": "Không thể tải các phiên bản cũ của {name} (mod trả phí)"
 }

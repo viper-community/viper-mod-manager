@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Configurația {path} nu a putut fi salvată: {error}",
   "native.mods.toggleFailed": "{name} din {path} nu a putut fi comutat: {error}",
   "native.mods.uninstalled": "{name} dezinstalat",
-  "native.mods.unpinFailed": "Fixarea {file} nu a putut fi anulată: {error}",
-  "native.mods.unpinned": "{name} va primi din nou actualizări",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Acest joc nu mai e listat: reîmprospătează lista",
   "native.mp.joinQueued": "Intri pe „{name}” când pornește jocul: apasă Joacă după ce VIper e gata",
@@ -318,5 +316,13 @@
   "native.account.buyOpened": "Pagina magazinului este deschisă în browser. După cumpărare, revino și apasă Reîmprospătează achizițiile.",
   "native.account.noStorePage": "Acest mod nu are încă o pagină în magazin.",
   "native.account.signedIn": "Conectat ca @{name}.",
-  "native.account.sessionExpired": "Sesiunea a expirat. Conectează-te din nou."
+  "native.account.sessionExpired": "Sesiunea a expirat. Conectează-te din nou.",
+  "native.mods.notFound": "{name} nu este instalat",
+  "native.mods.autoUpdateOn": "{name} se va actualiza automat",
+  "native.mods.autoUpdateOff": "Actualizarea automată este dezactivată: {name} rămâne la v{version}",
+  "native.mods.autoUpdateFailed": "Nu s-a putut schimba actualizarea automată pentru {name}: {error}",
+  "native.mods.switchedVersion": "{name} este acum v{version}",
+  "native.mods.switchFailed": "Nu s-a putut trece {name} la v{version}: {error}",
+  "native.mods.notFromStore": "{name} nu a fost instalat din magazin, așa că VIper nu are alte versiuni ale lui",
+  "native.mods.paidNoOlder": "Versiunile mai vechi ale {name} nu pot fi descărcate (mod plătit)"
 }

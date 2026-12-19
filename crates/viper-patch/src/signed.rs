@@ -318,6 +318,22 @@ pub struct StoreMod {
     /// players never see a beta build.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub beta: Option<BetaBuild>,
+    /// Earlier stable releases the store still serves (`history = [{ ... }]`, newest first), so a
+    /// player can go back to any of them. Launchers from before this key skip it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub history: Vec<PastBuild>,
+}
+
+/// An earlier release of a store mod ([`StoreMod::history`]): same id and file, older version.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PastBuild {
+    pub version: String,
+    pub url: String,
+    pub sha256: String,
+    pub size: u64,
+    /// The link ABI it was built for (the current build's when absent; `0` for VISE mods).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub abi: Option<u32>,
 }
 
 fn default_framework() -> String {
@@ -365,6 +381,54 @@ impl StoreMod {
         }
         m
     }
+
+    /// Every version the store offers of this mod, newest first: the beta build (when newer),
+    /// the current release, then [`Self::history`].
+    pub fn versions(&self) -> Vec<String> {
+        let mut out: Vec<String> = self.live_beta().map(|b| b.version.clone()).into_iter().collect();
+        out.push(self.version.clone());
+        for h in &self.history {
+            if !out.contains(&h.version) {
+                out.push(h.version.clone());
+            }
+        }
+        out
+    }
+
+    /// This mod at `version` (the current release, the beta build or one of [`Self::history`]),
+    /// with that build's URL, hash, size and ABI. `None` when the store doesn't offer it.
+    pub fn at_version(&self, version: &str) -> Option<StoreMod> {
+        let version = version.trim().trim_start_matches('v');
+        if self.version == version {
+            return Some(self.on_channel(false));
+        }
+        if self.live_beta().is_some_and(|b| b.version == version) {
+            return Some(self.on_channel(true));
+        }
+        let h = self.history.iter().find(|h| h.version == version)?;
+        let mut m = self.clone();
+        m.version = h.version.clone();
+        m.url = h.url.clone();
+        m.sha256 = h.sha256.clone();
+        m.size = h.size;
+        m.abi = h.abi.unwrap_or(self.abi);
+        Some(m)
+    }
+}
+
+/// Drops [`StoreMod::history`] rows that don't check out (bad version, URL or hash, not older
+/// than the release, listed twice): a bad row never makes the whole index unusable.
+fn clean_history(m: &mut StoreMod) {
+    let current = semver::Version::parse(&m.version).ok();
+    let mut seen = std::collections::BTreeSet::new();
+    m.history.retain(|h| {
+        let older = match (semver::Version::parse(&h.version), &current) {
+            // Not just plain X.Y.Z: VISE ports publish stable releases like `1.2.0-viper.1`.
+            (Ok(v), Some(c)) => v < *c,
+            _ => false,
+        };
+        older && check_entry(&h.url, &h.sha256).is_ok() && h.size > 0 && seen.insert(h.version.clone())
+    });
 }
 
 /// A mod build that must not run (malicious or badly broken): every copy with this SHA-256 that
@@ -472,7 +536,7 @@ pub fn parse_store(doc: &[u8], sig: &[u8], keys: &[VerifyingKey], now: u64) -> R
     }
     let mut ids = std::collections::BTreeSet::new();
     let mut files = std::collections::BTreeSet::new();
-    for m in &s.mods {
+    for m in &mut s.mods {
         if !is_mod_id(&m.id) {
             return Err(format!("store index: bad mod id `{}`", m.id));
         }
@@ -483,6 +547,7 @@ pub fn parse_store(doc: &[u8], sig: &[u8], keys: &[VerifyingKey], now: u64) -> R
             semver::Version::parse(&b.version).map_err(|e| format!("store index: {} beta version {}: {e}", m.id, b.version))?;
             check_entry(&b.url, &b.sha256)?;
         }
+        clean_history(m);
         if !ids.insert(m.id.clone()) || !files.insert(m.file.to_ascii_lowercase()) {
             return Err(format!("store index: {} or its file is listed twice", m.id));
         }
@@ -499,6 +564,7 @@ pub fn parse_store(doc: &[u8], sig: &[u8], keys: &[VerifyingKey], now: u64) -> R
             semver::Version::parse(&b.version).map_err(|e| format!("store index: {} beta version {}: {e}", m.id, b.version))?;
             check_entry(&b.url, &b.sha256)?;
         }
+        clean_history(m);
         if !ids.insert(m.id.clone()) || !files.insert(format!("vise:{}", m.file.to_ascii_lowercase())) {
             return Err(format!("store index: VISE mod {} or its file is listed twice", m.id));
         }
@@ -953,5 +1019,32 @@ size = 3
     #[test]
     fn built_in_keys_are_valid() {
         assert!(!release_keys().is_empty());
+    }
+
+    #[test]
+    fn history_rows_that_dont_check_out_are_dropped_and_versions_resolve() {
+        let row = |v: &str, sha: &str| PastBuild {
+            version: v.into(),
+            url: format!("https://viper-mods.com/mods/v/coords/{v}/viper_coords.dll"),
+            sha256: sha.into(),
+            size: 10,
+            abi: None,
+        };
+        let good = "a".repeat(64);
+        let mut m: StoreMod = toml::from_str(&format!(
+            "id = \"coords\"\nname = \"Coords\"\nversion = \"0.3.0\"\nauthor = \"a\"\ndescription = \"\"\nfile = \"viper_coords.dll\"\nurl = \"https://viper-mods.com/mods/viper_coords.dll\"\nsha256 = \"{}\"\nsize = 5\nabi = 2\n",
+            "b".repeat(64)
+        ))
+        .unwrap();
+        assert!(m.history.is_empty(), "an index without history parses");
+        m.history = vec![row("0.2.0", &good), row("0.2.0", &good), row("0.4.0", &good), row("0.1.0-viper.1", &good), row("0.1.0", "zz"), row("0.1.5", &good)];
+        clean_history(&mut m);
+        assert_eq!(m.history.iter().map(|h| h.version.as_str()).collect::<Vec<_>>(), ["0.2.0", "0.1.0-viper.1", "0.1.5"]);
+        assert_eq!(m.versions(), ["0.3.0", "0.2.0", "0.1.0-viper.1", "0.1.5"]);
+        let old = m.at_version("v0.2.0").unwrap();
+        assert_eq!((old.version.as_str(), old.sha256.as_str(), old.abi), ("0.2.0", good.as_str(), 2));
+        assert!(old.url.contains("/mods/v/coords/0.2.0/"));
+        assert_eq!(m.at_version("0.3.0").unwrap().sha256, "b".repeat(64));
+        assert!(m.at_version("0.9.0").is_none());
     }
 }

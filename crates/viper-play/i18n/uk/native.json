@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Не вдалося зберегти налаштування {path}: {error}",
   "native.mods.toggleFailed": "Не вдалося перемкнути {name} у {path}: {error}",
   "native.mods.uninstalled": "Видалено {name}",
-  "native.mods.unpinFailed": "Не вдалося відкріпити {file}: {error}",
-  "native.mods.unpinned": "{name} знову отримуватиме оновлення",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Цієї гри вже немає в списку: оновіть список",
   "native.mp.joinQueued": "Підключення до «{name}» відбудеться під час запуску гри: натисніть «Грати», коли VIper буде готовий",
@@ -325,5 +323,13 @@
   "native.account.buyOpened": "Сторінку магазину відкрито в браузері. Після покупки поверніться й натисніть «Оновити покупки».",
   "native.account.noStorePage": "Цей мод ще не має сторінки в магазині.",
   "native.account.signedIn": "Ви увійшли як @{name}.",
-  "native.account.sessionExpired": "Сеанс завершився. Увійдіть знову."
+  "native.account.sessionExpired": "Сеанс завершився. Увійдіть знову.",
+  "native.mods.notFound": "{name} не встановлено",
+  "native.mods.autoUpdateOn": "{name} оновлюватиметься автоматично",
+  "native.mods.autoUpdateOff": "Автооновлення вимкнено: {name} лишається на v{version}",
+  "native.mods.autoUpdateFailed": "Не вдалося змінити автооновлення для {name}: {error}",
+  "native.mods.switchedVersion": "{name} тепер v{version}",
+  "native.mods.switchFailed": "Не вдалося перевести {name} на v{version}: {error}",
+  "native.mods.notFromStore": "{name} встановлено не з магазину, тому у VIper немає інших його версій",
+  "native.mods.paidNoOlder": "Старі версії {name} не можна завантажити (платний мод)"
 }

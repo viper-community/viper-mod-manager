@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Konfiguraci {path} se nepodařilo uložit: {error}",
   "native.mods.toggleFailed": "{name} v {path} nelze přepnout: {error}",
   "native.mods.uninstalled": "Odinstalováno: {name}",
-  "native.mods.unpinFailed": "{file} nelze odepnout: {error}",
-  "native.mods.unpinned": "{name} bude opět dostávat aktualizace",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Tato hra už není vypsaná: obnovte seznam",
   "native.mp.joinQueued": "K „{name}“ se připojíte po spuštění hry: až bude VIper připraven, stiskněte Hrát",
@@ -318,5 +316,13 @@
   "native.account.buyOpened": "Stránka obchodu je otevřená v prohlížeči. Po nákupu se vrať a klikni na Obnovit nákupy.",
   "native.account.noStorePage": "Tento mod zatím nemá stránku v obchodě.",
   "native.account.signedIn": "Přihlášen jako @{name}.",
-  "native.account.sessionExpired": "Relace vypršela. Přihlas se znovu."
+  "native.account.sessionExpired": "Relace vypršela. Přihlas se znovu.",
+  "native.mods.notFound": "{name} není nainstalován",
+  "native.mods.autoUpdateOn": "{name} se bude aktualizovat automaticky",
+  "native.mods.autoUpdateOff": "Automatická aktualizace je vypnutá: {name} zůstává na v{version}",
+  "native.mods.autoUpdateFailed": "Automatickou aktualizaci pro {name} se nepodařilo změnit: {error}",
+  "native.mods.switchedVersion": "{name} je nyní v{version}",
+  "native.mods.switchFailed": "{name} se nepodařilo přepnout na v{version}: {error}",
+  "native.mods.notFromStore": "{name} nebyl nainstalován z obchodu, takže VIper nemá jeho jiné verze",
+  "native.mods.paidNoOlder": "Starší verze {name} nelze stáhnout (placený mod)"
 }

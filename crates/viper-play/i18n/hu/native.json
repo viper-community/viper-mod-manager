@@ -103,8 +103,6 @@
   "native.mods.saveConfigFailed": "Nem sikerült menteni a konfigurációt ({path}): {error}",
   "native.mods.toggleFailed": "{name} nem kapcsolható át itt: {path}: {error}",
   "native.mods.uninstalled": "Eltávolítva: {name}",
-  "native.mods.unpinFailed": "Nem sikerült feloldani a rögzítést ({file}): {error}",
-  "native.mods.unpinned": "{name} újra kap frissítéseket",
   "native.mp.dialFailed": "{error}. {instructions}",
   "native.mp.gameNotListed": "Ez a játék már nincs a listán: frissítsd a listát",
   "native.mp.joinQueued": "A játék indulásakor csatlakozol ide: „{name}”. Nyomd meg a Játék gombot, ha a VIper kész",
@@ -311,5 +309,13 @@
   "native.account.buyOpened": "A bolt oldala megnyílt a böngészőben. Vásárlás után térj vissza, és kattints a Vásárlások frissítése gombra.",
   "native.account.noStorePage": "Ennek a modnak még nincs bolti oldala.",
   "native.account.signedIn": "Bejelentkezve: @{name}.",
-  "native.account.sessionExpired": "A munkameneted lejárt. Jelentkezz be újra."
+  "native.account.sessionExpired": "A munkameneted lejárt. Jelentkezz be újra.",
+  "native.mods.notFound": "{name} nincs telepítve",
+  "native.mods.autoUpdateOn": "{name} automatikusan frissül",
+  "native.mods.autoUpdateOff": "Az automatikus frissítés ki van kapcsolva: {name} a v{version} verzión marad",
+  "native.mods.autoUpdateFailed": "Nem sikerült módosítani a(z) {name} automatikus frissítését: {error}",
+  "native.mods.switchedVersion": "{name} mostantól v{version}",
+  "native.mods.switchFailed": "Nem sikerült a(z) {name} modot v{version} verzióra váltani: {error}",
+  "native.mods.notFromStore": "{name} nem az áruházból lett telepítve, ezért a VIpernek nincs más verziója belőle",
+  "native.mods.paidNoOlder": "A(z) {name} régebbi verziói nem tölthetők le (fizetős mod)"
 }
