@@ -345,6 +345,9 @@ enum Msg {
     StoreLoaded(Result<Vec<UiStoreMod>, String>),
     /// Background store action (install / remove / upgrade) finished.
     StoreActionDone(Option<String>),
+    /// Incoming store install overlaps with already-installed mod files; ask the player which
+    /// mod should take precedence before overwriting anything.
+    StoreInstallOverlap(PendingInstallOverlap),
     /// Background shader cache clear finished.
     ClearShadersDone(String),
     /// Manual shader baking launched/finished.
@@ -824,6 +827,7 @@ struct UiState<'a> {
     store_loading: bool,
     store_error: Option<&'a str>,
     store_busy_id: Option<&'a str>,
+    pending_install_overlap: Option<&'a PendingInstallOverlap>,
     installed_mods: &'a [UiInstalledMod],
     suggestion_submitting: bool,
     suggestion_result: Option<&'a str>,
@@ -964,7 +968,12 @@ enum IpcAction {
     Close,
     OpenUrl { url: String },
     StoreRefresh,
-    StoreInstall { id: String },
+    StoreInstall {
+        id: String,
+        #[serde(default, alias = "overlapResolution")]
+        overlap_resolution: Option<InstallOverlapChoice>,
+    },
+    StoreInstallCancelOverlap,
     StoreRemove { id: String },
     /// Replace an installed superseded mod with its successor.
     StoreMigrate { id: String },
@@ -1152,6 +1161,7 @@ struct Shared {
     store_loading: bool,
     store_error: Option<String>,
     store_busy_id: Option<String>,
+    pending_install_overlap: Option<PendingInstallOverlap>,
     installed_mods: Vec<UiInstalledMod>,
     suggestion_submitting: bool,
     suggestion_result: Option<String>,
@@ -1260,6 +1270,7 @@ impl Shared {
             store_loading: false,
             store_error: None,
             store_busy_id: None,
+            pending_install_overlap: None,
             installed_mods: Vec::new(),
             suggestion_submitting: false,
             suggestion_result: None,
@@ -2214,7 +2225,283 @@ fn fresh_catalog_mod(game_dir: &Path, id: &str, cached: Option<UiStoreMod>) -> R
     }
 }
 
+/// One installed mod whose files overlap with an incoming mod install.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ModOverlapEntry {
+    /// The colliding mod's catalog ID, or `""` for an untracked/manual file on disk.
+    mod_id: String,
+    /// Human-readable display name of the colliding mod.
+    mod_name: String,
+    /// Relative paths that overlap (e.g. `mods/foo.dll`, `scripts/bar.luau`).
+    overlapping_files: Vec<String>,
+}
+
+/// Structured overlap prompt sent to the Launcher UI before committing a colliding install.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PendingInstallOverlap {
+    mod_id: String,
+    mod_name: String,
+    mod_version: String,
+    total_files: usize,
+    overlapping_count: usize,
+    /// True when the incoming mod contains at least one non-conflicting file (multi-file pack).
+    can_install_non_conflicting: bool,
+    overlaps: Vec<ModOverlapEntry>,
+}
+
+/// User's precedence choice when an install overlaps another installed mod.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum InstallOverlapChoice {
+    Overwrite,
+    SkipConflicting,
+}
+
+enum InstallOutcome {
+    Installed(String),
+    Overlap(PendingInstallOverlap),
+}
+
+const UNMANAGED_MOD_LABEL: &str = "Manual / Unmanaged Mod";
+
+fn normalize_rel_path(rel: &str) -> String {
+    rel.replace('\\', "/").trim_start_matches("./").to_string()
+}
+
+fn resolve_catalog_mod_name(mod_id: &str, catalog: &[UiStoreMod]) -> String {
+    if mod_id.is_empty() {
+        return UNMANAGED_MOD_LABEL.to_string();
+    }
+    catalog
+        .iter()
+        .find(|m| m.id == mod_id)
+        .map(|m| m.name.clone())
+        .unwrap_or_else(|| mod_id.to_string())
+}
+
+fn build_pending_overlap(
+    m: &UiStoreMod,
+    total_files: usize,
+    overlaps: Vec<ModOverlapEntry>,
+) -> Option<PendingInstallOverlap> {
+    if overlaps.is_empty() {
+        return None;
+    }
+    let mut unique_files = std::collections::HashSet::new();
+    for entry in &overlaps {
+        for f in &entry.overlapping_files {
+            unique_files.insert(f.to_ascii_lowercase());
+        }
+    }
+    let overlapping_count = unique_files.len();
+    Some(PendingInstallOverlap {
+        mod_id: m.id.clone(),
+        mod_name: m.name.clone(),
+        mod_version: m.version.clone(),
+        total_files,
+        overlapping_count,
+        can_install_non_conflicting: total_files > overlapping_count,
+        overlaps,
+    })
+}
+
+/// Computes all target relative paths (`mods/<file>` and `mods/<asset>`) for a VIper DLL mod
+/// and checks them against already-installed marketplace/store mods and untracked files on disk.
+fn detect_viper_mod_overlaps(
+    game_dir: &Path,
+    m: &UiStoreMod,
+    catalog: &[UiStoreMod],
+) -> (Vec<String>, Vec<ModOverlapEntry>) {
+    let mods_dir = viper_patch::mods::dir(game_dir);
+    let dll_rel = format!("mods/{}", normalize_rel_path(&m.file));
+    let mut target_paths: Vec<String> = vec![dll_rel.clone()];
+    for a in &m.assets {
+        if asset_path_ok(&a.path) {
+            target_paths.push(format!("mods/{}", normalize_rel_path(&a.path)));
+        }
+    }
+
+    let mp_state = MarketplaceState::load(&mods_dir);
+    let store_state = viper_patch::store::State::load(game_dir).ok();
+
+    // Paths already owned by the incoming mod itself (updates/reinstalls never self-conflict).
+    let mut self_owned: std::collections::HashSet<String> = std::collections::HashSet::new();
+    if let Some(rec) = mp_state.installed.get(&m.id) {
+        if !rec.file.is_empty() {
+            self_owned.insert(format!("mods/{}", normalize_rel_path(&rec.file)).to_ascii_lowercase());
+        }
+        for a in &rec.assets {
+            self_owned.insert(format!("mods/{}", normalize_rel_path(a)).to_ascii_lowercase());
+        }
+    }
+    if let Some(st) = &store_state {
+        if let Some(rec) = st.installed.get(&m.id) {
+            if !rec.file.is_empty() {
+                self_owned.insert(format!("mods/{}", normalize_rel_path(&rec.file)).to_ascii_lowercase());
+            }
+        }
+    }
+
+    let mut by_other: std::collections::BTreeMap<String, (String, Vec<String>)> =
+        std::collections::BTreeMap::new();
+    let mut matched_by_tracked: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    for (other_id, rec) in &mp_state.installed {
+        if other_id == &m.id {
+            continue;
+        }
+        let other_name = if !rec.name.trim().is_empty() {
+            rec.name.clone()
+        } else {
+            resolve_catalog_mod_name(other_id, catalog)
+        };
+        let mut owned: Vec<String> = Vec::new();
+        if !rec.file.is_empty() {
+            owned.push(format!("mods/{}", normalize_rel_path(&rec.file)));
+        }
+        for a in &rec.assets {
+            owned.push(format!("mods/{}", normalize_rel_path(a)));
+        }
+        for target in &target_paths {
+            if owned.iter().any(|o| o.eq_ignore_ascii_case(target)) {
+                by_other
+                    .entry(other_id.clone())
+                    .or_insert_with(|| (other_name.clone(), Vec::new()))
+                    .1
+                    .push(target.clone());
+                matched_by_tracked.insert(target.to_ascii_lowercase());
+            }
+        }
+    }
+
+    if let Some(st) = &store_state {
+        for (other_id, rec) in &st.installed {
+            if other_id == &m.id || rec.file.is_empty() {
+                continue;
+            }
+            let owned = format!("mods/{}", normalize_rel_path(&rec.file));
+            for target in &target_paths {
+                if owned.eq_ignore_ascii_case(target) {
+                    let other_name = resolve_catalog_mod_name(other_id, catalog);
+                    by_other
+                        .entry(other_id.clone())
+                        .or_insert_with(|| (other_name, Vec::new()))
+                        .1
+                        .push(target.clone());
+                    matched_by_tracked.insert(target.to_ascii_lowercase());
+                }
+            }
+        }
+    }
+
+    // Check untracked/manual files already on disk in `mods/` whose content differs from incoming.
+    let dll_lower = dll_rel.to_ascii_lowercase();
+    if !self_owned.contains(&dll_lower) && !matched_by_tracked.contains(&dll_lower) {
+        let on = mods_dir.join(&m.file);
+        let off = mods_dir.join(format!("{}.disabled", m.file));
+        let disk_path = if on.exists() {
+            Some(on)
+        } else if off.exists() {
+            Some(off)
+        } else {
+            None
+        };
+        if let Some(p) = disk_path {
+            let same_hash = !m.sha256.is_empty()
+                && file_sha256_hex(&p).is_some_and(|h| h.eq_ignore_ascii_case(&m.sha256));
+            if !same_hash {
+                by_other
+                    .entry(String::new())
+                    .or_insert_with(|| (UNMANAGED_MOD_LABEL.to_string(), Vec::new()))
+                    .1
+                    .push(dll_rel);
+            }
+        }
+    }
+    for a in &m.assets {
+        if !asset_path_ok(&a.path) {
+            continue;
+        }
+        let rel = format!("mods/{}", normalize_rel_path(&a.path));
+        let lower = rel.to_ascii_lowercase();
+        if self_owned.contains(&lower) || matched_by_tracked.contains(&lower) {
+            continue;
+        }
+        if let Some(dest) = safe_mods_subpath(&mods_dir, &a.path) {
+            if dest.exists() {
+                let same_hash = !a.sha256.is_empty()
+                    && file_sha256_hex(&dest).is_some_and(|h| h.eq_ignore_ascii_case(&a.sha256));
+                if !same_hash {
+                    by_other
+                        .entry(String::new())
+                        .or_insert_with(|| (UNMANAGED_MOD_LABEL.to_string(), Vec::new()))
+                        .1
+                        .push(rel);
+                }
+            }
+        }
+    }
+
+    let overlaps: Vec<ModOverlapEntry> = by_other
+        .into_iter()
+        .map(|(mod_id, (mod_name, mut overlapping_files))| {
+            overlapping_files.sort();
+            overlapping_files.dedup();
+            ModOverlapEntry { mod_id, mod_name, overlapping_files }
+        })
+        .collect();
+
+    (target_paths, overlaps)
+}
+
+/// Transfers ownership of overwritten VIper mod files away from colliding marketplace records
+/// so uninstalling an older mod later cannot delete files now owned by the new mod.
+fn transfer_viper_overlap_ownership(
+    mp_state: &mut MarketplaceState,
+    new_mod_id: &str,
+    written_dll: Option<&str>,
+    written_assets: &[String],
+) {
+    let written_asset_lower: std::collections::HashSet<String> = written_assets
+        .iter()
+        .map(|a| normalize_rel_path(a).to_ascii_lowercase())
+        .collect();
+    for (other_id, rec) in mp_state.installed.iter_mut() {
+        if other_id == new_mod_id {
+            continue;
+        }
+        if let Some(dll) = written_dll {
+            if rec.file.eq_ignore_ascii_case(dll) {
+                rec.file.clear();
+            }
+        }
+        rec.assets
+            .retain(|a| !written_asset_lower.contains(&normalize_rel_path(a).to_ascii_lowercase()));
+    }
+}
+
 fn install_from_cloudflare(game_dir: &Path, id: &str, cached: Option<UiStoreMod>) -> Result<String, String> {
+    match install_from_cloudflare_with_policy(
+        game_dir,
+        id,
+        cached,
+        &[],
+        Some(InstallOverlapChoice::Overwrite),
+    )? {
+        InstallOutcome::Installed(msg) => Ok(msg),
+        InstallOutcome::Overlap(_) => Err("Unexpected overlap prompt during forced install".into()),
+    }
+}
+
+fn install_from_cloudflare_with_policy(
+    game_dir: &Path,
+    id: &str,
+    cached: Option<UiStoreMod>,
+    catalog: &[UiStoreMod],
+    overlap_resolution: Option<InstallOverlapChoice>,
+) -> Result<InstallOutcome, String> {
     let paid = crate::account::is_paid(id);
     // A paid mod has no public URL to download from: its SHA-256 is enough.
     let has_download = |m: &UiStoreMod| !m.sha256.is_empty() && (paid || !m.url.is_empty());
@@ -2246,48 +2533,132 @@ fn install_from_cloudflare(game_dir: &Path, id: &str, cached: Option<UiStoreMod>
         Ok(())
     };
     validate_mod(&m)?;
+    if !m.is_vise() {
+        let (planned, overlaps) = detect_viper_mod_overlaps(game_dir, &m, catalog);
+        if overlap_resolution.is_none() {
+            if let Some(pending) = build_pending_overlap(&m, planned.len(), overlaps) {
+                return Ok(InstallOutcome::Overlap(pending));
+            }
+        }
+    }
     let data = get_store_dll(&m, paid)?;
     if m.is_vise() {
+        if overlap_resolution.is_none() {
+            let (planned, raw_overlaps) =
+                viper_patch::vise::detect_store_mod_overlaps(game_dir, &m.id, &m.file, &data)?;
+            let entries: Vec<ModOverlapEntry> = raw_overlaps
+                .into_iter()
+                .map(|o| ModOverlapEntry {
+                    mod_name: resolve_catalog_mod_name(&o.mod_id, catalog),
+                    mod_id: o.mod_id,
+                    overlapping_files: o.overlapping_files,
+                })
+                .collect();
+            if let Some(pending) = build_pending_overlap(&m, planned.len(), entries) {
+                return Ok(InstallOutcome::Overlap(pending));
+            }
+        }
         let exts = detect_external_vise_for_home(game_dir);
         if viper_patch::vise::installed_version(game_dir).is_none() {
             // Auto-install built-in VISE on first VISE mod install so everyone with VIper can run it.
             let _ = viper_patch::vise::install_or_update(game_dir, &exts, false);
         }
-        viper_patch::vise::install_store_mod(game_dir, &m.id, &m.version, &m.file, &data, &exts)?;
-        return Ok(tr!("native.store.installed", name = m.name, version = m.version));
+        let policy = match overlap_resolution {
+            None => viper_patch::vise::OverlapPolicy::Reject,
+            Some(InstallOverlapChoice::Overwrite) => viper_patch::vise::OverlapPolicy::Overwrite,
+            Some(InstallOverlapChoice::SkipConflicting) => {
+                viper_patch::vise::OverlapPolicy::SkipConflicting
+            }
+        };
+        viper_patch::vise::install_store_mod_with_policy(
+            game_dir,
+            &m.id,
+            &m.version,
+            &m.file,
+            &data,
+            &exts,
+            policy,
+        )?;
+        return Ok(InstallOutcome::Installed(tr!(
+            "native.store.installed",
+            name = m.name,
+            version = m.version
+        )));
     }
     let mods_dir = viper_patch::mods::dir(game_dir);
+    let (_planned, overlaps) = detect_viper_mod_overlaps(game_dir, &m, catalog);
+    let conflicting: std::collections::HashSet<String> = overlaps
+        .iter()
+        .flat_map(|o| o.overlapping_files.iter().map(|f| f.to_ascii_lowercase()))
+        .collect();
+    let skip_conflicting = overlap_resolution == Some(InstallOverlapChoice::SkipConflicting);
+    let dll_rel_lower = format!("mods/{}", normalize_rel_path(&m.file)).to_ascii_lowercase();
+    let install_dll = !(skip_conflicting && conflicting.contains(&dll_rel_lower));
+
     // Assets first: the DLL only goes in once everything it needs is there.
-    let assets = install_mod_assets(&mods_dir, &m)?;
-    let prev = installed_version_label(game_dir, &m.file);
-    viper_patch::rollback::keep_before_replace(
-        game_dir,
-        &m.file,
-        &m.sha256,
-        viper_patch::rollback::Label { version: &prev, id: &m.id, replaced_by: "" },
-        |l| eprintln!("{l}"),
-    );
-    place_mod_file(&mods_dir, &m.file, &data)?;
-    install_mod_ui(&mods_dir, &m.file, m.ui_url.as_deref());
+    let assets = if skip_conflicting && !conflicting.is_empty() {
+        let mut filtered = m.clone();
+        filtered.assets.retain(|a| {
+            let rel = format!("mods/{}", normalize_rel_path(&a.path)).to_ascii_lowercase();
+            !conflicting.contains(&rel)
+        });
+        install_mod_assets(&mods_dir, &filtered)?
+    } else {
+        install_mod_assets(&mods_dir, &m)?
+    };
+    if !install_dll && assets.is_empty() {
+        return Err(
+            "All files in this mod overlap with already-installed mods; nothing was installed."
+                .into(),
+        );
+    }
+    if install_dll {
+        let prev = installed_version_label(game_dir, &m.file);
+        viper_patch::rollback::keep_before_replace(
+            game_dir,
+            &m.file,
+            &m.sha256,
+            viper_patch::rollback::Label { version: &prev, id: &m.id, replaced_by: "" },
+            |l| eprintln!("{l}"),
+        );
+        place_mod_file(&mods_dir, &m.file, &data)?;
+        install_mod_ui(&mods_dir, &m.file, m.ui_url.as_deref());
+    }
     let mut mp_state = MarketplaceState::load(&mods_dir);
+    if overlap_resolution == Some(InstallOverlapChoice::Overwrite) {
+        transfer_viper_overlap_ownership(
+            &mut mp_state,
+            &m.id,
+            install_dll.then_some(m.file.as_str()),
+            &assets,
+        );
+    }
     if let Some(prev) = mp_state.installed.get(&m.id) {
-        remove_renamed_mod_file(&mods_dir, &prev.file, &m.file);
+        if install_dll {
+            remove_renamed_mod_file(&mods_dir, &prev.file, &m.file);
+        }
         let stale: Vec<String> = prev.assets.iter().filter(|a| !assets.contains(a)).cloned().collect();
         remove_mod_assets(&mods_dir, &stale);
     }
     mp_state.installed.insert(
         m.id.clone(),
         MarketplaceRecord {
-            file: m.file.clone(),
+            file: if install_dll { m.file.clone() } else { String::new() },
             name: m.name.clone(),
             version: m.version.clone(),
-            sha256: m.sha256.clone(),
+            sha256: if install_dll { m.sha256.clone() } else { String::new() },
             assets,
         },
     );
     mp_state.save(&mods_dir);
-    let _ = viper_patch::store::record_installed(game_dir, &m.id, &m.file, &m.version, &m.sha256);
-    Ok(tr!("native.store.installed", name = m.name, version = m.version))
+    if install_dll {
+        let _ = viper_patch::store::record_installed(game_dir, &m.id, &m.file, &m.version, &m.sha256);
+    }
+    Ok(InstallOutcome::Installed(tr!(
+        "native.store.installed",
+        name = m.name,
+        version = m.version
+    )))
 }
 
 fn remove_from_cloudflare(game_dir: &Path, id: &str, cached: Option<UiStoreMod>) -> Result<String, String> {
@@ -4229,6 +4600,7 @@ fn build_ui_script(s: &Shared) -> Option<String> {
         store_loading: s.store_loading,
         store_error: s.store_error.as_deref(),
         store_busy_id: s.store_busy_id.as_deref(),
+        pending_install_overlap: s.pending_install_overlap.as_ref(),
         installed_mods: &s.installed_mods,
         suggestion_submitting: s.suggestion_submitting,
         suggestion_result: s.suggestion_result.as_deref(),
@@ -5624,12 +5996,14 @@ fn handle_ipc(hwnd: HWND, body: &str) {
             spawn_store_refresh(hwnd, game_dir);
             spawn_account_sync(hwnd);
         }
-        IpcAction::StoreInstall { id } => {
-            let (game_dir, cached) = {
+        IpcAction::StoreInstall { id, overlap_resolution } => {
+            let (game_dir, cached, catalog) = {
                 let mut s = state();
+                s.pending_install_overlap = None;
                 s.store_busy_id = Some(id.clone());
                 let cached = s.store_mods.iter().find(|m| m.id == id).cloned();
-                (Some(mods_base()), cached)
+                let catalog = s.store_mods.clone();
+                (Some(mods_base()), cached, catalog)
             };
             redraw_state();
             if let Some(dir) = game_dir {
@@ -5642,10 +6016,48 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                     if let Some(m) = latest.as_ref().filter(|m| is_safe_mod_file(&m.file)) {
                         let _ = viper_patch::rollback::unpin(&dir, &m.file);
                     }
-                    // A paid mod only downloads through the account, never the index's public URL.
-                    let msg = if crate::account::is_paid(&id) {
-                        install_from_cloudflare(&dir, &id, latest.clone()).unwrap_or_else(|e| tr!("native.account.installFailed", error = e))
-                    } else { install_store_mod(
+                    // Pre-check VIper DLL/asset overlaps before any install path runs.
+                    if overlap_resolution.is_none() {
+                        if let Some(m) = latest.as_ref().filter(|m| !m.is_vise() && !m.is_external()) {
+                            let (planned, overlaps) = detect_viper_mod_overlaps(&dir, m, &catalog);
+                            if let Some(pending) = build_pending_overlap(m, planned.len(), overlaps) {
+                                post_msg(hwnd_raw as HWND, Msg::StoreInstallOverlap(pending));
+                                return;
+                            }
+                        }
+                    }
+                    // Paid mods, VISE mods, and explicit overlap resolutions go directly through
+                    // `install_from_cloudflare_with_policy` so overlap detection and precedence
+                    // policies are enforced before any file is written.
+                    let use_direct_policy = crate::account::is_paid(&id)
+                        || overlap_resolution.is_some()
+                        || latest.as_ref().is_some_and(|m| m.is_vise());
+                    if use_direct_policy {
+                        match install_from_cloudflare_with_policy(
+                            &dir,
+                            &id,
+                            latest.clone(),
+                            &catalog,
+                            overlap_resolution,
+                        ) {
+                            Ok(InstallOutcome::Overlap(pending)) => {
+                                post_msg(hwnd_raw as HWND, Msg::StoreInstallOverlap(pending));
+                            }
+                            Ok(InstallOutcome::Installed(msg)) => {
+                                post_msg(hwnd_raw as HWND, Msg::StoreActionDone(Some(msg)));
+                            }
+                            Err(e) => {
+                                let msg = if crate::account::is_paid(&id) {
+                                    tr!("native.account.installFailed", error = e)
+                                } else {
+                                    e
+                                };
+                                post_msg(hwnd_raw as HWND, Msg::StoreActionDone(Some(msg)));
+                            }
+                        }
+                        return;
+                    }
+                    let msg = install_store_mod(
                         &id,
                         latest.as_ref(),
                         || {
@@ -5657,10 +6069,18 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                             Ok(v)
                         },
                         || install_from_cloudflare(&dir, &id, latest.clone()),
-                    ) };
+                    );
                     post_msg(hwnd_raw as HWND, Msg::StoreActionDone(Some(msg)));
                 });
             }
+        }
+        IpcAction::StoreInstallCancelOverlap => {
+            {
+                let mut s = state();
+                s.pending_install_overlap = None;
+                s.store_busy_id = None;
+            }
+            redraw_state();
         }
         IpcAction::StoreRemove { id } => {
             let (game_dir, cached) = {
@@ -6887,6 +7307,7 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                 Msg::StoreActionDone(toast) => {
                     s.store_busy_id = None;
                     s.store_loading = false;
+                    s.pending_install_overlap = None;
                     if let Some(ref t) = toast {
                         mark_pending_change(&mut s, t.clone());
                     }
@@ -6900,6 +7321,11 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                         s.store_loading = true;
                         spawn_store_refresh(hwnd, Some(dir));
                     }
+                }
+                Msg::StoreInstallOverlap(pending) => {
+                    s.store_busy_id = None;
+                    s.store_loading = false;
+                    s.pending_install_overlap = Some(pending);
                 }
                 Msg::ViseUpdated { latest, toast } => {
                     s.vise_busy = false;
@@ -8423,6 +8849,129 @@ mod supersede_tests {
         assert!(!is_safe_open_url("file:///C:/Windows/cmd.exe"));
         assert!(!is_safe_open_url("https://example.com/a b"));
         assert!(!is_safe_open_url("https://example.com/\"bad\""));
+    }
+
+    #[test]
+    fn viper_mod_overlap_detection_ownership_transfer_and_ipc_parsing() {
+        let game = tmp_game("viper-overlap");
+        let mods = viper_patch::mods::dir(&game);
+        std::fs::create_dir_all(mods.join("vehicles")).unwrap();
+
+        // Mod A is already installed with its DLL and a shared asset.
+        let mut mp = MarketplaceState::default();
+        mp.installed.insert(
+            "mod-a".into(),
+            MarketplaceRecord {
+                file: "shared_mod.dll".into(),
+                name: "Mod A".into(),
+                version: "1.0.0".into(),
+                sha256: "aaaa".into(),
+                assets: vec!["vehicles/car.glb".into(), "vehicles/a_only.glb".into()],
+            },
+        );
+        mp.save(&mods);
+
+        // Incoming Mod B collides on the DLL + shared asset, plus has a unique asset.
+        let mut mod_b = catalog_mod("mod-b", "Mod B", "shared_mod.dll", None);
+        mod_b.version = "2.0.0".into();
+        mod_b.assets = vec![
+            UiStoreAsset {
+                path: "vehicles/car.glb".into(),
+                url: "https://example.invalid/car.glb".into(),
+                sha256: "bbbb".into(),
+                size: 16,
+            },
+            UiStoreAsset {
+                path: "vehicles/b_only.glb".into(),
+                url: "https://example.invalid/b_only.glb".into(),
+                sha256: "cccc".into(),
+                size: 16,
+            },
+        ];
+
+        let (planned, overlaps) = detect_viper_mod_overlaps(&game, &mod_b, &[]);
+        assert_eq!(planned.len(), 3);
+        assert_eq!(overlaps.len(), 1);
+        assert_eq!(overlaps[0].mod_id, "mod-a");
+        assert_eq!(overlaps[0].mod_name, "Mod A");
+        assert_eq!(
+            overlaps[0].overlapping_files,
+            vec!["mods/shared_mod.dll", "mods/vehicles/car.glb"]
+        );
+
+        let pending = build_pending_overlap(&mod_b, planned.len(), overlaps).unwrap();
+        assert_eq!(pending.mod_id, "mod-b");
+        assert_eq!(pending.total_files, 3);
+        assert_eq!(pending.overlapping_count, 2);
+        assert!(pending.can_install_non_conflicting);
+
+        // Self-update of Mod A never triggers a false-positive overlap.
+        let mut mod_a_update = catalog_mod("mod-a", "Mod A", "shared_mod.dll", None);
+        mod_a_update.assets = vec![UiStoreAsset {
+            path: "vehicles/car.glb".into(),
+            url: "https://example.invalid/car.glb".into(),
+            sha256: "dddd".into(),
+            size: 16,
+        }];
+        let (_, self_overlaps) = detect_viper_mod_overlaps(&game, &mod_a_update, &[]);
+        assert!(self_overlaps.is_empty());
+
+        // Untracked manual DLL on disk with different bytes is detected.
+        std::fs::write(mods.join("manual_only.dll"), b"manual-bytes").unwrap();
+        let mut mod_c = catalog_mod("mod-c", "Mod C", "manual_only.dll", None);
+        mod_c.sha256 = "0000".into();
+        let (planned_c, manual_overlaps) = detect_viper_mod_overlaps(&game, &mod_c, &[]);
+        assert_eq!(manual_overlaps.len(), 1);
+        assert_eq!(manual_overlaps[0].mod_id, "");
+        assert_eq!(manual_overlaps[0].mod_name, UNMANAGED_MOD_LABEL);
+        let pending_c = build_pending_overlap(&mod_c, planned_c.len(), manual_overlaps).unwrap();
+        assert!(!pending_c.can_install_non_conflicting);
+
+        // Ownership transfer removes overwritten files from Mod A without touching a_only.glb.
+        transfer_viper_overlap_ownership(
+            &mut mp,
+            "mod-b",
+            Some("shared_mod.dll"),
+            &["vehicles/car.glb".into(), "vehicles/b_only.glb".into()],
+        );
+        let rec_a = mp.installed.get("mod-a").unwrap();
+        assert!(rec_a.file.is_empty());
+        assert_eq!(rec_a.assets, vec!["vehicles/a_only.glb"]);
+
+        // IPC deserialization accepts camelCase `overlapResolution` and cancel action.
+        let act_ov: IpcAction = serde_json::from_str(
+            r#"{"type":"store_install","id":"mod-b","overlapResolution":"overwrite"}"#,
+        )
+        .unwrap();
+        assert!(matches!(
+            act_ov,
+            IpcAction::StoreInstall {
+                id,
+                overlap_resolution: Some(InstallOverlapChoice::Overwrite)
+            } if id == "mod-b"
+        ));
+        let act_skip: IpcAction = serde_json::from_str(
+            r#"{"type":"store_install","id":"mod-b","overlapResolution":"skip_conflicting"}"#,
+        )
+        .unwrap();
+        assert!(matches!(
+            act_skip,
+            IpcAction::StoreInstall {
+                overlap_resolution: Some(InstallOverlapChoice::SkipConflicting),
+                ..
+            }
+        ));
+        let act_plain: IpcAction =
+            serde_json::from_str(r#"{"type":"store_install","id":"mod-b"}"#).unwrap();
+        assert!(matches!(
+            act_plain,
+            IpcAction::StoreInstall { overlap_resolution: None, .. }
+        ));
+        let act_cancel: IpcAction =
+            serde_json::from_str(r#"{"type":"store_install_cancel_overlap"}"#).unwrap();
+        assert!(matches!(act_cancel, IpcAction::StoreInstallCancelOverlap));
+
+        let _ = std::fs::remove_dir_all(&game);
     }
 }
 

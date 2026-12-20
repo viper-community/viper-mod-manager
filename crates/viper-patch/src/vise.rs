@@ -1227,6 +1227,107 @@ fn parked_path_for(vise_root: &Path, mod_id: &str, rel: &str) -> PathBuf {
     vise_root.join(DISABLED_VFS_DIR).join(mod_id).join(rel)
 }
 
+/// Files from an incoming VISE mod that overlap with an already-installed mod (or an untracked
+/// manual file on disk).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ViseFileOverlap {
+    /// The colliding store mod's `id`, or empty string `""` for an untracked/manual file on disk.
+    pub mod_id: String,
+    /// Relative paths inside `<home>/vise/` (e.g. `scripts/foo.luau`, `plugins/bar.asi`, `mods/stream/x.ydd`).
+    pub overlapping_files: Vec<String>,
+}
+
+/// How [`install_store_mod_with_policy`] handles target files that overlap another installed mod.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OverlapPolicy {
+    /// Refuse to install if any file collides with another store mod (default for non-interactive callers).
+    Reject,
+    /// Let the incoming mod take precedence: overwrite overlapping files and transfer ownership
+    /// away from colliding store mod(s) so later uninstalls or toggles do not remove them.
+    Overwrite,
+    /// Keep existing mods' files untouched and only install non-conflicting files from the incoming mod.
+    SkipConflicting,
+}
+
+fn plan_store_mod_files(
+    file: &str,
+    bytes: &[u8],
+) -> Result<(ModKind, BTreeMap<String, Vec<u8>>), String> {
+    if !is_safe_component(file) {
+        return Err(format!("unsafe VISE mod filename: {file:?}"));
+    }
+    let kind = validate_mod_bytes(file, bytes)?;
+    let target_files: BTreeMap<String, Vec<u8>> = match kind {
+        ModKind::Asi => BTreeMap::from([(format!("plugins/{file}"), bytes.to_vec())]),
+        ModKind::Luau => BTreeMap::from([(format!("scripts/{file}"), bytes.to_vec())]),
+        ModKind::Zip => plan_zip_mod(bytes)?,
+    };
+    Ok((kind, target_files))
+}
+
+/// Computes all relative target paths for a store VISE mod (`.asi`, `.luau`, or `.zip`) and
+/// checks them against already-installed VISE store mods and untracked manual files on disk.
+///
+/// Returns `(planned_target_paths, overlaps)` without writing anything to disk.
+pub fn detect_store_mod_overlaps(
+    home: &Path,
+    id: &str,
+    file: &str,
+    bytes: &[u8],
+) -> Result<(Vec<String>, Vec<ViseFileOverlap>), String> {
+    let (_kind, target_files) = plan_store_mod_files(file, bytes)?;
+    let vise_root = root_dir(home);
+    let state = StoreState::load(home);
+
+    let self_owned: std::collections::HashSet<String> = state
+        .installed
+        .get(id)
+        .map(|m| m.files.iter().map(|f| f.to_ascii_lowercase()).collect())
+        .unwrap_or_default();
+
+    let mut by_other: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut matched_by_store: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    for (other_id, other) in &state.installed {
+        if other_id == id {
+            continue;
+        }
+        for rel in target_files.keys() {
+            if other.files.iter().any(|owned| owned.eq_ignore_ascii_case(rel)) {
+                by_other.entry(other_id.clone()).or_default().push(rel.clone());
+                matched_by_store.insert(rel.to_ascii_lowercase());
+            }
+        }
+    }
+
+    // Also detect untracked / manually dropped files already on disk that differ from incoming bytes.
+    for (rel, incoming) in &target_files {
+        let lower = rel.to_ascii_lowercase();
+        if self_owned.contains(&lower) || matched_by_store.contains(&lower) {
+            continue;
+        }
+        let active = vise_root.join(rel);
+        let parked = parked_path_for(&vise_root, id, rel);
+        let existing_bytes = std::fs::read(&active).or_else(|_| std::fs::read(&parked)).ok();
+        if let Some(on_disk) = existing_bytes {
+            if on_disk != *incoming {
+                by_other.entry(String::new()).or_default().push(rel.clone());
+            }
+        }
+    }
+
+    let overlaps: Vec<ViseFileOverlap> = by_other
+        .into_iter()
+        .map(|(mod_id, mut overlapping_files)| {
+            overlapping_files.sort();
+            overlapping_files.dedup();
+            ViseFileOverlap { mod_id, overlapping_files }
+        })
+        .collect();
+
+    Ok((target_files.keys().cloned().collect(), overlaps))
+}
+
 /// Installs or updates a store VISE mod (`.asi`, `.luau`, or `.zip`) into `<home>\vise\`,
 /// records it in `.viper-vise-store.toml`, updates `.viper-boot`, and mirrors into any active
 /// external VISE installs (e.g. VODKA).
@@ -1238,10 +1339,20 @@ pub fn install_store_mod(
     bytes: &[u8],
     external_dirs: &[ExternalVise],
 ) -> Result<InstalledViseMod, String> {
-    if !is_safe_component(file) {
-        return Err(format!("unsafe VISE mod filename: {file:?}"));
-    }
-    let kind = validate_mod_bytes(file, bytes)?;
+    install_store_mod_with_policy(home, id, version, file, bytes, external_dirs, OverlapPolicy::Reject)
+}
+
+/// Installs or updates a store VISE mod with an explicit [`OverlapPolicy`] for file collisions.
+pub fn install_store_mod_with_policy(
+    home: &Path,
+    id: &str,
+    version: &str,
+    file: &str,
+    bytes: &[u8],
+    external_dirs: &[ExternalVise],
+    policy: OverlapPolicy,
+) -> Result<InstalledViseMod, String> {
+    let (kind, mut target_files) = plan_store_mod_files(file, bytes)?;
     let vise_root = root_dir(home);
     for sub in ["plugins", "scripts", "mods", "mods/stream"] {
         std::fs::create_dir_all(vise_root.join(sub))
@@ -1252,26 +1363,75 @@ pub fn install_store_mod(
     let existing = state.installed.get(id).cloned();
     let keep_enabled = existing.as_ref().map(|m| m.enabled).unwrap_or(true);
 
-    // Build target relative path -> bytes map.
-    let target_files: BTreeMap<String, Vec<u8>> = match kind {
-        ModKind::Asi => BTreeMap::from([(format!("plugins/{file}"), bytes.to_vec())]),
-        ModKind::Luau => BTreeMap::from([(format!("scripts/{file}"), bytes.to_vec())]),
-        ModKind::Zip => plan_zip_mod(bytes)?,
-    };
-
-    // Refuse to clobber files owned by a DIFFERENT store mod.
-    for (other_id, other) in &state.installed {
-        if other_id == id {
-            continue;
+    match policy {
+        OverlapPolicy::Reject => {
+            // Refuse to clobber files owned by a DIFFERENT store mod.
+            for (other_id, other) in &state.installed {
+                if other_id == id {
+                    continue;
+                }
+                for owned in &other.files {
+                    if target_files.keys().any(|k| k.eq_ignore_ascii_case(owned)) {
+                        return Err(format!(
+                            "{owned} is already installed by VISE mod `{other_id}`"
+                        ));
+                    }
+                }
+            }
         }
-        for owned in &other.files {
-            if target_files
-                .keys()
-                .any(|k| k.eq_ignore_ascii_case(owned))
-            {
-                return Err(format!(
-                    "{owned} is already installed by VISE mod `{other_id}`"
-                ));
+        OverlapPolicy::Overwrite => {
+            // Transfer ownership of overwritten files away from any colliding store mod so
+            // toggling or removing the older mod won't delete or resurrect the new mod's files.
+            let target_lower: std::collections::HashSet<String> =
+                target_files.keys().map(|k| k.to_ascii_lowercase()).collect();
+            for (other_id, other) in state.installed.iter_mut() {
+                if other_id == id {
+                    continue;
+                }
+                other.files.retain(|owned| {
+                    let collides = target_lower.contains(&owned.to_ascii_lowercase());
+                    if collides {
+                        let _ = std::fs::remove_file(parked_path_for(&vise_root, other_id, owned));
+                    }
+                    !collides
+                });
+            }
+        }
+        OverlapPolicy::SkipConflicting => {
+            let self_owned: std::collections::HashSet<String> = existing
+                .as_ref()
+                .map(|m| m.files.iter().map(|f| f.to_ascii_lowercase()).collect())
+                .unwrap_or_default();
+            let mut blocked: std::collections::HashSet<String> = std::collections::HashSet::new();
+            for (other_id, other) in &state.installed {
+                if other_id == id {
+                    continue;
+                }
+                for owned in &other.files {
+                    blocked.insert(owned.to_ascii_lowercase());
+                }
+            }
+            target_files.retain(|rel, incoming| {
+                let lower = rel.to_ascii_lowercase();
+                if blocked.contains(&lower) {
+                    return false;
+                }
+                if !self_owned.contains(&lower) {
+                    let active = vise_root.join(rel);
+                    let parked = parked_path_for(&vise_root, id, rel);
+                    if let Ok(on_disk) = std::fs::read(&active).or_else(|_| std::fs::read(&parked)) {
+                        if on_disk != *incoming {
+                            return false;
+                        }
+                    }
+                }
+                true
+            });
+            if target_files.is_empty() {
+                return Err(
+                    "All files in this mod overlap with already-installed mods; nothing was installed."
+                        .into(),
+                );
             }
         }
     }
@@ -2081,5 +2241,109 @@ mod tests {
             serde_json::from_slice(&std::fs::read(vodka.join(".vise-manage-manifest.json")).unwrap()).unwrap();
         let new_proxy_sha = sha256_hex(&std::fs::read(vodka.join("xinput1_4.dll")).unwrap());
         assert_eq!(updated_manage["files"][0]["sha256"].as_str(), Some(new_proxy_sha.as_str()));
+    }
+
+    #[test]
+    fn vise_overlap_detection_overwrite_and_skip_conflicting() {
+        let t = Tmp::new("overlap");
+        let home = &t.0;
+        let vr = root_dir(home);
+
+        // Install mod-a with two files in a ZIP pack: shared.luau + a_only.luau.
+        let mut buf_a = std::io::Cursor::new(Vec::new());
+        {
+            let mut z = zip::ZipWriter::new(&mut buf_a);
+            let opts = zip::write::SimpleFileOptions::default();
+            z.start_file("scripts/shared.luau", opts).unwrap();
+            std::io::Write::write_all(&mut z, b"return 'A'\n").unwrap();
+            z.start_file("scripts/a_only.luau", opts).unwrap();
+            std::io::Write::write_all(&mut z, b"return 'A_ONLY'\n").unwrap();
+            z.finish().unwrap();
+        }
+        install_store_mod(home, "mod-a", "1.0.0", "mod-a.zip", &buf_a.into_inner(), &[]).unwrap();
+
+        // Incoming mod-b overlaps on scripts/shared.luau and adds scripts/b_only.luau.
+        let mut buf_b = std::io::Cursor::new(Vec::new());
+        {
+            let mut z = zip::ZipWriter::new(&mut buf_b);
+            let opts = zip::write::SimpleFileOptions::default();
+            z.start_file("scripts/shared.luau", opts).unwrap();
+            std::io::Write::write_all(&mut z, b"return 'B'\n").unwrap();
+            z.start_file("scripts/b_only.luau", opts).unwrap();
+            std::io::Write::write_all(&mut z, b"return 'B_ONLY'\n").unwrap();
+            z.finish().unwrap();
+        }
+        let zip_b = buf_b.into_inner();
+
+        // 1. Pre-check detects the overlap without modifying disk.
+        let (planned, overlaps) =
+            detect_store_mod_overlaps(home, "mod-b", "mod-b.zip", &zip_b).unwrap();
+        assert_eq!(planned.len(), 2);
+        assert_eq!(overlaps.len(), 1);
+        assert_eq!(overlaps[0].mod_id, "mod-a");
+        assert_eq!(overlaps[0].overlapping_files, vec!["scripts/shared.luau"]);
+        assert_eq!(std::fs::read(vr.join("scripts/shared.luau")).unwrap(), b"return 'A'\n");
+        assert!(!vr.join("scripts/b_only.luau").exists());
+
+        // 2. Updating mod-a itself does NOT report a self-overlap.
+        let (_, self_overlaps) =
+            detect_store_mod_overlaps(home, "mod-a", "shared.luau", b"return 'A2'\n").unwrap();
+        assert!(self_overlaps.is_empty());
+
+        // 3. SkipConflicting installs only scripts/b_only.luau and keeps mod-a's shared.luau.
+        let installed_skip = install_store_mod_with_policy(
+            home,
+            "mod-b",
+            "1.0.0",
+            "mod-b.zip",
+            &zip_b,
+            &[],
+            OverlapPolicy::SkipConflicting,
+        )
+        .unwrap();
+        assert_eq!(installed_skip.files, vec!["scripts/b_only.luau"]);
+        assert_eq!(std::fs::read(vr.join("scripts/shared.luau")).unwrap(), b"return 'A'\n");
+        assert_eq!(std::fs::read(vr.join("scripts/b_only.luau")).unwrap(), b"return 'B_ONLY'\n");
+
+        // 4. Overwrite lets mod-b take precedence and transfers ownership away from mod-a so
+        //    removing mod-a later does NOT delete mod-b's shared.luau!
+        let installed_ov = install_store_mod_with_policy(
+            home,
+            "mod-b",
+            "1.0.0",
+            "mod-b.zip",
+            &zip_b,
+            &[],
+            OverlapPolicy::Overwrite,
+        )
+        .unwrap();
+        assert_eq!(installed_ov.files, vec!["scripts/b_only.luau", "scripts/shared.luau"]);
+        assert_eq!(std::fs::read(vr.join("scripts/shared.luau")).unwrap(), b"return 'B'\n");
+
+        remove_mod(home, "mod-a", &[]).unwrap();
+        assert!(!vr.join("scripts/a_only.luau").exists());
+        assert!(vr.join("scripts/shared.luau").is_file());
+        assert_eq!(std::fs::read(vr.join("scripts/shared.luau")).unwrap(), b"return 'B'\n");
+
+        // 5. Untracked manual file on disk is also detected under mod_id == "".
+        std::fs::write(vr.join("scripts/manual.luau"), b"return 'MANUAL'\n").unwrap();
+        let (_, manual_overlaps) =
+            detect_store_mod_overlaps(home, "mod-c", "manual.luau", b"return 'MOD_C'\n").unwrap();
+        assert_eq!(manual_overlaps.len(), 1);
+        assert_eq!(manual_overlaps[0].mod_id, "");
+        assert_eq!(manual_overlaps[0].overlapping_files, vec!["scripts/manual.luau"]);
+
+        // SkipConflicting when ALL files overlap returns an error and leaves disk untouched.
+        assert!(install_store_mod_with_policy(
+            home,
+            "mod-c",
+            "1.0.0",
+            "manual.luau",
+            b"return 'MOD_C'\n",
+            &[],
+            OverlapPolicy::SkipConflicting,
+        )
+        .is_err());
+        assert_eq!(std::fs::read(vr.join("scripts/manual.luau")).unwrap(), b"return 'MANUAL'\n");
     }
 }

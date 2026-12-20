@@ -410,6 +410,32 @@ export interface ApplyResult {
   mods: LiveModInfo[];
 }
 
+export interface ModOverlapEntry {
+  modId: string;
+  modName: string;
+  overlappingFiles: string[];
+}
+
+export interface PendingInstallOverlap {
+  modId: string;
+  modName: string;
+  modVersion: string;
+  totalFiles: number;
+  overlappingCount: number;
+  canInstallNonConflicting: boolean;
+  overlaps: ModOverlapEntry[];
+}
+
+export type InstallOverlapChoice = "overwrite" | "skip_conflicting";
+
+export function formatOverlapModList(overlaps: ModOverlapEntry[]): string {
+  const names = overlaps.map((o) => o.modName || o.modId || "Existing mod");
+  if (names.length === 0) return "another installed mod";
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+}
+
 export interface LauncherState {
   version: string;
   steps: StepItem[];
@@ -470,6 +496,7 @@ export interface LauncherState {
   storeLoading: boolean;
   storeError: string | null;
   storeBusyId: string | null;
+  pendingInstallOverlap?: PendingInstallOverlap | null;
   installedMods: InstalledModItem[];
   suggestionSubmitting?: boolean;
   suggestionResult?: string | null;
@@ -692,6 +719,7 @@ export const DEMO_STATE: LauncherState = {
   storeLoading: false,
   storeError: null,
   storeBusyId: null,
+  pendingInstallOverlap: null,
   toast: null,
   storeMods: [
     {
@@ -2850,6 +2878,41 @@ export default function App() {
       }));
     }
   };
+
+  const handleCancelInstallOverlap = () => {
+    if (isNative) {
+      send({ type: "store_install_cancel_overlap" });
+    } else {
+      setState((s) => ({ ...s, pendingInstallOverlap: null, storeBusyId: null }));
+    }
+  };
+
+  const handleResolveInstallOverlap = (choice: InstallOverlapChoice) => {
+    const overlap = state.pendingInstallOverlap;
+    if (!overlap) return;
+    if (isNative) {
+      send({ type: "store_install", id: overlap.modId, overlapResolution: choice });
+    } else {
+      setState((s) => ({
+        ...s,
+        pendingInstallOverlap: null,
+        storeMods: s.storeMods.map((m) => (m.id === overlap.modId ? { ...m, installed: m.version } : m)),
+        toast: t("app.toast.installed", { name: overlap.modName }),
+      }));
+    }
+  };
+
+  useEffect(() => {
+    if (!state.pendingInstallOverlap) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        handleCancelInstallOverlap();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [state.pendingInstallOverlap]);
 
   const handleStoreRemove = (id: string) => {
     if (!state.gameDir) {
@@ -7066,6 +7129,87 @@ export default function App() {
       )}
       </div>
       </div>
+
+      {state.pendingInstallOverlap && (() => {
+        const overlap = state.pendingInstallOverlap;
+        const otherNames = formatOverlapModList(overlap.overlaps);
+        const fileWord = overlap.overlappingCount === 1 ? "file" : "files";
+        return (
+          <div className="modal-backdrop install-overlap-backdrop" onClick={handleCancelInstallOverlap}>
+            <div
+              className="modal-card install-overlap-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="install-overlap-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="install-overlap-head">
+                <h3 id="install-overlap-title">⚠ File Overlap Detected</h3>
+                <span className="install-overlap-badge">
+                  {overlap.overlappingCount} {fileWord}
+                </span>
+              </div>
+              <p className="install-overlap-msg">
+                Installing <strong>{overlap.modName}</strong> (v{overlap.modVersion}) overlaps with{" "}
+                <strong>{otherNames}</strong> on {overlap.overlappingCount} {fileWord}. Which mod should
+                take precedence?
+              </p>
+              <div className="install-overlap-list">
+                {overlap.overlaps.map((entry, idx) => {
+                  const visibleFiles = entry.overlappingFiles.slice(0, 8);
+                  const hiddenCount = entry.overlappingFiles.length - visibleFiles.length;
+                  return (
+                    <div key={`${entry.modId || "unmanaged"}-${idx}`} className="install-overlap-group">
+                      <div className="install-overlap-mod-name">
+                        <span>{entry.modName}</span>
+                        <span className="install-overlap-mod-count">
+                          {entry.overlappingFiles.length}{" "}
+                          {entry.overlappingFiles.length === 1 ? "file" : "files"}
+                        </span>
+                      </div>
+                      <ul className="install-overlap-files">
+                        {visibleFiles.map((filePath) => (
+                          <li key={filePath}>
+                            <code>{filePath}</code>
+                          </li>
+                        ))}
+                        {hiddenCount > 0 && (
+                          <li className="install-overlap-more">+{hiddenCount} more</li>
+                        )}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="modal-actions install-overlap-actions">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={handleCancelInstallOverlap}
+                >
+                  Keep Existing Mod
+                </button>
+                {overlap.canInstallNonConflicting && (
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    onClick={() => handleResolveInstallOverlap("skip_conflicting")}
+                  >
+                    Install Non-Conflicting Files Only
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-play btn-sm install-overlap-overwrite-btn"
+                  onClick={() => handleResolveInstallOverlap("overwrite")}
+                >
+                  Use New Mod (Overwrite)
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
