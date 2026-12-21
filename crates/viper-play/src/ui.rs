@@ -1024,6 +1024,8 @@ struct UiState<'a> {
     overlay_connected: bool,
     /// User-configured primary hotkey for the in-game VIper overlay (`"F10"`, `"Ctrl+Shift+O"`, or `"none"`).
     overlay_hotkey: &'a str,
+    /// Show the in-game top-right startup popup badge on game launch (default `true`).
+    show_overlay_badge: bool,
     /// User-configured reserved keys blocked from manual binding and auto-assign (default `["F1"]`).
     reserved_keys: &'a [String],
     /// Pending changes waiting for the player to click "Apply Changes" (hot reload).
@@ -1156,6 +1158,8 @@ enum IpcAction {
     ModResetKeybind { name: String, action: String },
     /// Rebinds the primary in-game VIper overlay hotkey (`"F10"`, `"Ctrl+Shift+O"`, or `"none"`).
     SetOverlayHotkey { binding: String },
+    /// Enables or disables the in-game top-right startup popup badge.
+    SetShowOverlayBadge { enabled: bool },
     /// Toggles a key/chord in or out of `%LOCALAPPDATA%\VIper\reserved_keys.txt`.
     ToggleReservedKey { key: String },
     /// Resets `%LOCALAPPDATA%\VIper\reserved_keys.txt` back to the default `["F1"]`.
@@ -1368,6 +1372,7 @@ struct Shared {
     overlay_open: bool,
     overlay_connected: bool,
     overlay_hotkey: String,
+    show_overlay_badge: bool,
     reserved_keys: Vec<String>,
     pending_changes: Vec<String>,
     applying_changes: bool,
@@ -1469,6 +1474,7 @@ impl Shared {
             overlay_open: false,
             overlay_connected: false,
             overlay_hotkey: viper_patch::update::overlay_hotkey(&viper_patch::cli::program_dir()),
+            show_overlay_badge: viper_patch::update::show_overlay_badge(&viper_patch::cli::program_dir()),
             reserved_keys: viper_patch::update::reserved_keys_in(&mods_base()),
             pending_changes: Vec::new(),
             applying_changes: false,
@@ -1526,6 +1532,7 @@ impl Shared {
         self.player_drops = old.player_drops;
         self.vise_latest_version = old.vise_latest_version;
         self.overlay_hotkey = old.overlay_hotkey;
+        self.show_overlay_badge = old.show_overlay_badge;
         self.reserved_keys = viper_patch::update::reserved_keys_in(&mods_base());
         refresh_vise_in_state(self);
         // Play may have seeded a built-in since the catalog was read: work out what is installed now.
@@ -3687,8 +3694,14 @@ fn overlay_window_thread(
         });
         core_ipc.set_overlay_state(false, 0, hwnd as u64);
 
-        let overlay_hotkey = viper_patch::update::overlay_hotkey(&viper_patch::cli::program_dir());
-        let badge = BadgeWindow::new(crate::overlay::badge_text(initial_mods_count, &overlay_hotkey), dpi);
+        let prog = viper_patch::cli::program_dir();
+        let overlay_hotkey = viper_patch::update::overlay_hotkey(&prog);
+        let show_badge = viper_patch::update::show_overlay_badge(&prog);
+        let badge = if show_badge {
+            BadgeWindow::new(crate::overlay::badge_text(initial_mods_count, &overlay_hotkey), dpi)
+        } else {
+            None
+        };
         let game_proc = open_game_process(game_pid);
         let game_hwnd = find_game_window(game_pid);
 
@@ -4520,6 +4533,7 @@ fn build_ui_script(s: &Shared) -> Option<String> {
         overlay_open: s.overlay_open,
         overlay_connected: s.overlay_connected,
         overlay_hotkey: &s.overlay_hotkey,
+        show_overlay_badge: s.show_overlay_badge,
         reserved_keys: &s.reserved_keys,
         pending_changes: &s.pending_changes,
         applying_changes: s.applying_changes,
@@ -5336,6 +5350,28 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                     Ok(()) => println!("autosend crash reports & logs: {}", if enabled { "on" } else { "off" }),
                     Err(e) => eprintln!("VIper: could not save crash report upload setting: {e}"),
                 }
+            }
+        }
+        IpcAction::SetShowOverlayBadge { enabled } => {
+            let dir = {
+                let mut s = state();
+                s.show_overlay_badge = enabled;
+                s.program_dir.clone()
+            };
+            if !enabled {
+                OVERLAY_HOST.with(|cell| {
+                    if let Some(host) = cell.borrow_mut().as_mut() {
+                        if let Some(mut b) = host.badge.take() {
+                            b.dismiss();
+                        }
+                    }
+                });
+            }
+            redraw_state();
+            let prog = dir.unwrap_or_else(viper_patch::cli::program_dir);
+            match viper_patch::update::set_show_overlay_badge(&prog, enabled) {
+                Ok(()) => println!("in-game startup popup: {}", if enabled { "on" } else { "off" }),
+                Err(e) => eprintln!("VIper: could not save in-game startup popup setting: {e}"),
             }
         }
         IpcAction::ToggleConsole { enabled } => {

@@ -61,6 +61,8 @@
   "app.drawer.offline": "Tryb offline",
   "app.drawer.offline.title": "Pomijaj sprawdzanie aktualizacji VIper przy starcie, by od razu grać offline lub testować nowe DLL modów",
   "app.drawer.openSite": "Otwórz {url}",
+  "app.drawer.overlayBadge": "Podpowiedź na starcie",
+  "app.drawer.overlayBadge.title": "Pokazuje podpowiedź skrótu w prawym górnym rogu po uruchomieniu gry. Wyłączenie nie blokuje skrótu nakładki.",
   "app.drawer.subtitle": "Loader modów",
   "app.drawer.uploadLogs": "Automatycznie wysyłaj raporty o awariach i logi",
   "app.drawer.uploadLogs.title": "Automatycznie wysyła zanonimizowane logi sesji i awarii co 60 s podczas gry oraz po wyjściu (przechowywanie 24 h, maks. 256 KB), aby szybciej naprawiać błędy",

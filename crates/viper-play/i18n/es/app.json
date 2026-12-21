@@ -61,6 +61,8 @@
   "app.drawer.offline": "Modo sin conexión",
   "app.drawer.offline.title": "Omite la búsqueda automática de actualizaciones de VIper al arrancar para iniciar al momento sin conexión o al probar DLL de mods nuevas",
   "app.drawer.openSite": "Abrir {url}",
+  "app.drawer.overlayBadge": "Aviso al iniciar juego",
+  "app.drawer.overlayBadge.title": "Muestra el aviso del atajo en la esquina superior derecha al iniciar el juego. Al desactivarlo, el atajo del overlay sigue activo.",
   "app.drawer.subtitle": "Cargador de mods",
   "app.drawer.uploadLogs": "Enviar automáticamente informes de fallos y registros",
   "app.drawer.uploadLogs.title": "Envía automáticamente registros anonimizados de sesión y fallos cada 60 s mientras juegas y al salir (retención de 24 h, máx. 256 KB) para ayudar a corregir errores más rápido",

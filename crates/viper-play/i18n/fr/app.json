@@ -61,6 +61,8 @@
   "app.drawer.offline": "Mode hors ligne",
   "app.drawer.offline.title": "Ignore la vérification automatique des mises à jour de VIper au démarrage pour lancer tout de suite hors ligne ou pour tester de nouvelles DLL de mods",
   "app.drawer.openSite": "Ouvrir {url}",
+  "app.drawer.overlayBadge": "Infobulle au lancement",
+  "app.drawer.overlayBadge.title": "Affiche l'indication du raccourci en haut à droite au lancement du jeu. La désactiver garde le raccourci de l'overlay actif.",
   "app.drawer.subtitle": "Chargeur de mods",
   "app.drawer.uploadLogs": "Envoyer automatiquement les rapports de plantage et journaux",
   "app.drawer.uploadLogs.title": "Envoie automatiquement les journaux anonymisés de session et de plantage toutes les 60 s en jeu et à la fermeture (conservation 24 h, 256 Ko max) pour corriger les bugs plus vite",

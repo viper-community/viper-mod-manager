@@ -463,6 +463,7 @@ export interface LauncherState {
   uploadLogs?: boolean;
   showConsole?: boolean;
   offlineMode?: boolean;
+  showOverlayBadge?: boolean;
   /** UI language picked in the settings: "auto" or a code (`i18n/languages.json`). */
   language?: string;
   /** The language Windows reports (resolved to a supported one). */
@@ -688,6 +689,7 @@ export const DEMO_STATE: LauncherState = {
   uploadLogs: false,
   showConsole: false,
   offlineMode: false,
+  showOverlayBadge: true,
   performanceMode: false,
   preloadJobs: 0,
   ramGb: 16,
@@ -2552,6 +2554,14 @@ export default function App() {
     }
   };
 
+  const handleToggleOverlayBadge = () => {
+    const next = !(state.showOverlayBadge ?? true);
+    setState((s) => ({ ...s, showOverlayBadge: next }));
+    if (isNative) {
+      send({ type: "set_show_overlay_badge", enabled: next });
+    }
+  };
+
   const handleTogglePerformance = () => {
     const next = !Boolean(state.performanceMode);
     setState((s) => ({
@@ -3984,6 +3994,21 @@ export default function App() {
                 <span className="toggle-thumb" />
               </span>
               <span className="toggle-text">{t("app.drawer.offline")}</span>
+            </label>
+
+            <label
+              className="beta-toggle"
+              title={t("app.drawer.overlayBadge.title")}
+            >
+              <input
+                type="checkbox"
+                checked={state.showOverlayBadge ?? true}
+                onChange={handleToggleOverlayBadge}
+              />
+              <span className="toggle-track">
+                <span className="toggle-thumb" />
+              </span>
+              <span className="toggle-text">{t("app.drawer.overlayBadge")}</span>
             </label>
 
             <LanguagePicker

@@ -245,6 +245,9 @@ struct UpdateState {
     /// `Some("none")` = unbound, or a chord like `"F9"` / `"Ctrl+Shift+O"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     overlay_hotkey: Option<String>,
+    /// Show the in-game top-right startup popup badge when the game launches (default `true`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    show_overlay_badge: Option<bool>,
     /// Previously added VIctory / custom runtimes (must stay last: TOML requires tables/arrays-of-tables after scalars).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     runtimes: Vec<RuntimeEntry>,
@@ -470,6 +473,109 @@ pub fn set_overlay_hotkey(dir: &Path, binding: &str) -> Result<String, String> {
         let _ = std::fs::write(home.join(crate::loader::OVERLAY_HOTKEY_FILE), norm.as_bytes());
     }
     Ok(norm)
+}
+
+/// Parses `[overlay] show_startup_popup` (or `show_badge`) from a `viper.toml` string.
+pub fn parse_overlay_badge_toml(text: &str) -> Option<bool> {
+    let val: toml::Value = toml::from_str(text).ok()?;
+    let overlay = val.get("overlay")?.as_table()?;
+    overlay
+        .get("show_startup_popup")
+        .or_else(|| overlay.get("show_badge"))
+        .and_then(|v| v.as_bool())
+}
+
+/// Updates `[overlay] show_startup_popup = true/false` in `viper.toml`, preserving existing
+/// sections, keys, and comments.
+pub fn write_overlay_badge_toml(text: &str, enabled: bool) -> String {
+    let line_val = format!("show_startup_popup = {enabled}");
+    let mut out: Vec<String> = Vec::new();
+    let mut in_overlay = false;
+    let mut saw_overlay = false;
+    let mut wrote_key = false;
+
+    for raw in text.lines() {
+        let trimmed = raw.trim();
+        if trimmed.starts_with('[') && !trimmed.starts_with("[[") {
+            if in_overlay && !wrote_key {
+                out.push(line_val.clone());
+                wrote_key = true;
+            }
+            in_overlay = trimmed.eq_ignore_ascii_case("[overlay]");
+            if in_overlay {
+                saw_overlay = true;
+            }
+            out.push(raw.to_string());
+            continue;
+        }
+        if in_overlay {
+            if let Some((k, _)) = trimmed.split_once('=') {
+                let key = k.trim();
+                if key.eq_ignore_ascii_case("show_startup_popup") || key.eq_ignore_ascii_case("show_badge") {
+                    if !wrote_key {
+                        out.push(line_val.clone());
+                        wrote_key = true;
+                    }
+                    continue;
+                }
+            }
+        }
+        out.push(raw.to_string());
+    }
+
+    if in_overlay && !wrote_key {
+        out.push(line_val.clone());
+    }
+    if !saw_overlay {
+        if out.last().is_some_and(|l| !l.trim().is_empty()) {
+            out.push(String::new());
+        }
+        out.push("[overlay]".to_string());
+        out.push(line_val);
+    }
+    let mut res = out.join("\n");
+    if !res.ends_with('\n') {
+        res.push('\n');
+    }
+    res
+}
+
+fn show_overlay_badge_with_home(dir: &Path, home: Option<&Path>) -> bool {
+    if let Some(h) = home {
+        if let Ok(text) = std::fs::read_to_string(h.join("viper.toml")) {
+            if let Some(v) = parse_overlay_badge_toml(&text) {
+                return v;
+            }
+        }
+    }
+    UpdateState::load(dir).show_overlay_badge.unwrap_or(true)
+}
+
+fn set_show_overlay_badge_with_home(dir: &Path, home: Option<&Path>, enabled: bool) -> Result<(), String> {
+    let mut state = UpdateState::load(dir);
+    state.show_overlay_badge = Some(enabled);
+    state.save(dir)?;
+    if let Some(h) = home {
+        let _ = std::fs::create_dir_all(h);
+        let toml_path = h.join("viper.toml");
+        let existing = std::fs::read_to_string(&toml_path).unwrap_or_default();
+        let updated = write_overlay_badge_toml(&existing, enabled);
+        crate::fetch::write_atomic(&toml_path, updated.as_bytes())?;
+    }
+    Ok(())
+}
+
+/// Whether the in-game top-right startup popup badge is enabled (default `true`).
+/// Reads `%LOCALAPPDATA%\VIper\viper.toml` (`[overlay] show_startup_popup`) first so `--overlay`
+/// and desktop launches always stay in sync and power users can edit `viper.toml` directly.
+pub fn show_overlay_badge(dir: &Path) -> bool {
+    show_overlay_badge_with_home(dir, crate::loader::home().as_deref())
+}
+
+/// Persists whether to show the in-game top-right startup popup badge (in both `dir`'s update
+/// state and `%LOCALAPPDATA%\VIper\viper.toml` under `[overlay] show_startup_popup`).
+pub fn set_show_overlay_badge(dir: &Path, enabled: bool) -> Result<(), String> {
+    set_show_overlay_badge_with_home(dir, crate::loader::home().as_deref(), enabled)
 }
 
 /// Whether the "Show Console" toggle is enabled in `dir`.
@@ -2048,6 +2154,41 @@ mod tests {
 
         set_share_saves(&d, true).unwrap();
         assert!(share_saves(&d), "share_saves=true should persist");
+
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn show_overlay_badge_defaults_true_and_syncs_with_viper_toml() {
+        let d = tmp("overlay-badge");
+        let home = d.join("home");
+        assert!(show_overlay_badge_with_home(&d, Some(&home)), "should default to true");
+
+        // Turning off persists to both UpdateState and home/viper.toml.
+        set_show_overlay_badge_with_home(&d, Some(&home), false).unwrap();
+        assert!(!show_overlay_badge_with_home(&d, Some(&home)));
+        let toml_text = std::fs::read_to_string(home.join("viper.toml")).unwrap();
+        assert!(toml_text.contains("[overlay]"));
+        assert!(toml_text.contains("show_startup_popup = false"));
+
+        // Manual edit to viper.toml takes precedence (e.g. from another working directory).
+        let other_dir = d.join("other-dir");
+        std::fs::create_dir_all(&other_dir).unwrap();
+        assert!(!show_overlay_badge_with_home(&other_dir, Some(&home)));
+
+        // Preserves existing sections & comments when toggling back on.
+        std::fs::write(
+            home.join("viper.toml"),
+            "# My config\n[viper]\nlanguage = \"en\"\n\n[overlay]\n# keep me\nshow_startup_popup = false\n",
+        )
+        .unwrap();
+        set_show_overlay_badge_with_home(&d, Some(&home), true).unwrap();
+        assert!(show_overlay_badge_with_home(&d, Some(&home)));
+        let updated = std::fs::read_to_string(home.join("viper.toml")).unwrap();
+        assert!(updated.contains("# My config"));
+        assert!(updated.contains("language = \"en\""));
+        assert!(updated.contains("# keep me"));
+        assert!(updated.contains("show_startup_popup = true"));
 
         std::fs::remove_dir_all(&d).unwrap();
     }

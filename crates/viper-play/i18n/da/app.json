@@ -61,6 +61,8 @@
   "app.drawer.offline": "Offlinetilstand",
   "app.drawer.offline.title": "Spring VIpers automatiske opdateringstjek over ved opstart, så du kan starte med det samme offline eller mens du tester nye mod-DLL'er",
   "app.drawer.openSite": "Åbn {url}",
+  "app.drawer.overlayBadge": "Start-popup i spillet",
+  "app.drawer.overlayBadge.title": "Vis genvejstippet i øverste højre hjørne, når spillet starter. Genvejen til overlayet forbliver aktiv, når den er slået fra.",
   "app.drawer.subtitle": "Mod-loader",
   "app.drawer.uploadLogs": "Send nedbrudsrapporter og logfiler automatisk",
   "app.drawer.uploadLogs.title": "Sender automatisk anonymiserede sessions- og nedbrudslogfiler hvert 60. sekund under spil og ved afslutning (gemmes i 24 timer, maks. 256 KB) for at hjælpe med at rette fejl hurtigere",

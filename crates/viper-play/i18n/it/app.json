@@ -61,6 +61,8 @@
   "app.drawer.offline": "Modalità offline",
   "app.drawer.offline.title": "Salta il controllo automatico degli aggiornamenti di VIper all'avvio, così puoi giocare subito offline o mentre provi nuove DLL di mod",
   "app.drawer.openSite": "Apri {url}",
+  "app.drawer.overlayBadge": "Popup avvio in gioco",
+  "app.drawer.overlayBadge.title": "Mostra il suggerimento del tasto rapido in alto a destra all'avvio del gioco. Disattivandolo, il tasto dell'overlay resta attivo.",
   "app.drawer.subtitle": "Mod loader",
   "app.drawer.uploadLogs": "Invia automaticamente report di crash e log",
   "app.drawer.uploadLogs.title": "Invia automaticamente i log anonimizzati di sessione e crash ogni 60 s durante il gioco e all'uscita (conservazione 24 ore, max 256 KB) per correggere i bug più velocemente",

@@ -61,6 +61,8 @@
   "app.drawer.offline": "オフラインモード",
   "app.drawer.offline.title": "起動時の VIper 自動更新チェックをスキップし、オフラインや新しい MOD DLL のテスト中でもすぐに起動できます",
   "app.drawer.openSite": "{url} を開く",
+  "app.drawer.overlayBadge": "ゲーム起動時ポップアップ",
+  "app.drawer.overlayBadge.title": "ゲーム起動時に右上にホットキー案内を表示します。オフにしてもオーバーレイのホットキーは有効なままです。",
   "app.drawer.subtitle": "MOD ローダー",
   "app.drawer.uploadLogs": "クラッシュレポートとログを自動送信",
   "app.drawer.uploadLogs.title": "バグ修正を迅速化するため、プレイ中は60秒ごと、および終了時に匿名化されたセッション・クラッシュログを自動送信します（24時間保持、最大256 KB）",

@@ -61,6 +61,8 @@
   "app.drawer.offline": "Offline-Modus",
   "app.drawer.offline.title": "Automatische VIper-Updateprüfung beim Start überspringen, um sofort offline zu starten oder neue Mod-DLLs zu testen",
   "app.drawer.openSite": "{url} öffnen",
+  "app.drawer.overlayBadge": "Start-Hinweis im Spiel",
+  "app.drawer.overlayBadge.title": "Zeigt beim Spielstart den Hotkey-Hinweis oben rechts an. Beim Deaktivieren bleibt der Overlay-Hotkey aktiv.",
   "app.drawer.subtitle": "Mod-Loader",
   "app.drawer.uploadLogs": "Absturzberichte & Logs automatisch senden",
   "app.drawer.uploadLogs.title": "Sendet automatisch anonymisierte Sitzungs- und Absturzprotokolle alle 60 s während des Spielens und beim Beenden (24 h Speicherung, max. 256 KB), um Fehler schneller zu beheben",

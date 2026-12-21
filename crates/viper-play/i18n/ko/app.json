@@ -61,6 +61,8 @@
   "app.drawer.offline": "오프라인 모드",
   "app.drawer.offline.title": "시작 시 VIper 자동 업데이트 확인을 건너뛰어 오프라인이나 새 모드 DLL 테스트 중에도 바로 실행합니다",
   "app.drawer.openSite": "{url} 열기",
+  "app.drawer.overlayBadge": "게임 시작 팝업",
+  "app.drawer.overlayBadge.title": "게임 시작 시 오른쪽 상단에 단축키 안내를 표시합니다. 꺼도 오버레이 단축키는 계속 작동합니다.",
   "app.drawer.subtitle": "모드 로더",
   "app.drawer.uploadLogs": "충돌 보고서 및 로그 자동 전송",
   "app.drawer.uploadLogs.title": "버그를 더 빠르게 수정할 수 있도록 플레이 중 60초마다 및 종료 시 익명화된 세션·충돌 로그를 자동 전송합니다 (24시간 보관, 최대 256 KB)",

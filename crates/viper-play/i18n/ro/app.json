@@ -61,6 +61,8 @@
   "app.drawer.offline": "Mod offline",
   "app.drawer.offline.title": "Sari peste verificarea automată a actualizărilor VIper la pornire, ca să poți lansa imediat offline sau în timp ce testezi DLL-uri noi de moduri",
   "app.drawer.openSite": "Deschide {url}",
+  "app.drawer.overlayBadge": "Notificare la pornire",
+  "app.drawer.overlayBadge.title": "Afișează indiciul tastei rapide în colțul din dreapta sus la pornirea jocului. Dezactivarea păstrează tasta activă.",
   "app.drawer.subtitle": "Încărcător de moduri",
   "app.drawer.uploadLogs": "Trimite automat rapoarte de eroare și jurnale",
   "app.drawer.uploadLogs.title": "Trimite automat jurnale anonimizate de sesiune și erori la fiecare 60 s în timpul jocului și la ieșire (păstrate 24 h, max. 256 KB) pentru a remedia bug-urile mai rapid",

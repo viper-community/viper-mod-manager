@@ -61,6 +61,8 @@
   "app.drawer.offline": "Frakoblet modus",
   "app.drawer.offline.title": "Hopp over VIpers automatiske oppdateringssjekk ved oppstart, så du kan starte med en gang uten nett eller mens du tester nye mod-DLL-er",
   "app.drawer.openSite": "Åpne {url}",
+  "app.drawer.overlayBadge": "Start-popup i spillet",
+  "app.drawer.overlayBadge.title": "Vis hurtigtast-hintet øverst til høyre når spillet starter. Hurtigtasten for overlegget forblir aktiv når den er av.",
   "app.drawer.subtitle": "Mod-laster",
   "app.drawer.uploadLogs": "Send krasjrapporter og logger automatisk",
   "app.drawer.uploadLogs.title": "Sender automatisk anonymiserte økt- og krasjlogger hvert 60. sekund under spilling og ved avslutning (lagres i 24 timer, maks. 256 KB) for å rette feil raskere",

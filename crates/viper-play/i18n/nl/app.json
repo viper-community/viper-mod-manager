@@ -61,6 +61,8 @@
   "app.drawer.offline": "Offlinemodus",
   "app.drawer.offline.title": "Sla de automatische VIper-updatecontrole bij het opstarten over, zodat je meteen offline kunt starten of nieuwe mod-DLL's kunt testen",
   "app.drawer.openSite": "{url} openen",
+  "app.drawer.overlayBadge": "Startmelding in game",
+  "app.drawer.overlayBadge.title": "Toon de sneltoetstip rechtsboven wanneer de game start. Uitschakelen houdt de overlay-sneltoets actief.",
   "app.drawer.subtitle": "Modloader",
   "app.drawer.uploadLogs": "Crashrapporten en logs automatisch verzenden",
   "app.drawer.uploadLogs.title": "Verzendt automatisch geanonimiseerde sessie- en crashlogs elke 60 s tijdens het spelen en bij afsluiten (24 uur bewaard, max. 256 KB) om bugs sneller op te lossen",

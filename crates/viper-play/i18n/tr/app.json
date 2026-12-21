@@ -61,6 +61,8 @@
   "app.drawer.offline": "Çevrimdışı Mod",
   "app.drawer.offline.title": "Açılışta otomatik VIper güncelleme kontrollerini atla; böylece çevrimdışıyken veya yeni mod DLL'lerini test ederken hemen başlatabilirsin",
   "app.drawer.openSite": "{url} aç",
+  "app.drawer.overlayBadge": "Oyun İçi Başlangıç Uyarısı",
+  "app.drawer.overlayBadge.title": "Oyun başladığında sağ üst köşede kısayol ipucunu gösterir. Kapatıldığında katman kısayolu çalışmaya devam eder.",
   "app.drawer.subtitle": "Mod Yükleyici",
   "app.drawer.uploadLogs": "Çökme Raporlarını ve Günlükleri Otomatik Gönder",
   "app.drawer.uploadLogs.title": "Hataları daha hızlı düzeltmeye yardımcı olmak için oynarken her 60 sn'de bir ve çıkışta anonimleştirilmiş oturum ve çökme günlüklerini otomatik gönderir (24 saat saklanır, en fazla 256 KB)",

@@ -61,6 +61,8 @@
   "app.drawer.offline": "Offline Mode",
   "app.drawer.offline.title": "Skip automatic VIper update checks on startup so you can launch immediately offline or while testing new mod DLLs",
   "app.drawer.openSite": "Open {url}",
+  "app.drawer.overlayBadge": "In-Game Startup Popup",
+  "app.drawer.overlayBadge.title": "Show the top-right corner hotkey hint when the game starts. Turning it off keeps the overlay hotkey active.",
   "app.drawer.subtitle": "Mod Loader",
   "app.drawer.uploadLogs": "Autosend Crash Reports & Logs",
   "app.drawer.uploadLogs.title": "Automatically send anonymized session and crash logs every 60 s while playing and on exit (24h retention, 256 KB max) to help fix bugs faster",

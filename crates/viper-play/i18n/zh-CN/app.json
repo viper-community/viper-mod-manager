@@ -61,6 +61,8 @@
   "app.drawer.offline": "离线模式",
   "app.drawer.offline.title": "启动时跳过 VIper 自动更新检查，以便离线或测试新模组 DLL 时立即启动",
   "app.drawer.openSite": "打开 {url}",
+  "app.drawer.overlayBadge": "游戏启动提示",
+  "app.drawer.overlayBadge.title": "启动游戏时在右上角显示快捷键提示。关闭后覆盖层快捷键仍可正常使用。",
   "app.drawer.subtitle": "模组加载器",
   "app.drawer.uploadLogs": "自动发送崩溃报告和日志",
   "app.drawer.uploadLogs.title": "游戏期间每 60 秒以及退出时自动发送匿名会话与崩溃日志（保留 24 小时，最大 256 KB），帮助更快修复问题",

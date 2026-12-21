@@ -61,6 +61,8 @@
   "app.drawer.offline": "Offline režim",
   "app.drawer.offline.title": "Při spuštění přeskočit automatickou kontrolu aktualizací VIper, abyste mohli hned hrát offline nebo testovat nové DLL modů",
   "app.drawer.openSite": "Otevřít {url}",
+  "app.drawer.overlayBadge": "Uvítací štítek ve hře",
+  "app.drawer.overlayBadge.title": "Zobrazí při spuštění hry nápovědu klávesové zkratky v pravém horním rohu. Po vypnutí zůstává zkratka překrytí aktivní.",
   "app.drawer.subtitle": "Zavaděč modů",
   "app.drawer.uploadLogs": "Automaticky odesílat hlášení o pádech a protokoly",
   "app.drawer.uploadLogs.title": "Automaticky odesílá anonymizované protokoly relace a pádů každých 60 s během hraní a při ukončení (uchování 24 h, max. 256 KB), což pomáhá rychleji opravovat chyby",

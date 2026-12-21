@@ -61,6 +61,8 @@
   "app.drawer.offline": "Mode Offline",
   "app.drawer.offline.title": "Lewati pengecekan update VIper otomatis saat mulai agar bisa langsung main offline atau saat menguji DLL mod baru",
   "app.drawer.openSite": "Buka {url}",
+  "app.drawer.overlayBadge": "Popup Awal di Game",
+  "app.drawer.overlayBadge.title": "Tampilkan petunjuk tombol pintas di sudut kanan atas saat game dimulai. Mematikannya tetap mengaktifkan tombol overlay.",
   "app.drawer.subtitle": "Mod Loader",
   "app.drawer.uploadLogs": "Kirim Laporan Crash & Log Otomatis",
   "app.drawer.uploadLogs.title": "Kirim otomatis log sesi dan crash anonim setiap 60 detik saat bermain dan saat keluar (disimpan 24 jam, maks. 256 KB) untuk membantu memperbaiki bug lebih cepat",

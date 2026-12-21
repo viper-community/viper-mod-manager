@@ -61,6 +61,8 @@
   "app.drawer.offline": "Offline-tila",
   "app.drawer.offline.title": "Ohita VIperin automaattinen päivitystarkistus käynnistyksessä, jotta voit käynnistää heti offline-tilassa tai testatessasi uusia modi-DLL:iä",
   "app.drawer.openSite": "Avaa {url}",
+  "app.drawer.overlayBadge": "Pelin käynnistysilmoitus",
+  "app.drawer.overlayBadge.title": "Näytä pikanäppäinvinkki oikeassa yläkulmassa pelin käynnistyessä. Poistaminen käytöstä pitää pikanäppäimen aktiivisena.",
   "app.drawer.subtitle": "Modilataaja",
   "app.drawer.uploadLogs": "Lähetä kaatumisraportit ja lokit automaattisesti",
   "app.drawer.uploadLogs.title": "Lähettää anonymisoidut istunto- ja kaatumislokit automaattisesti 60 s välein pelin aikana ja suljettaessa (säilytys 24 h, enintään 256 KB) vikojen korjaamisen nopeuttamiseksi",

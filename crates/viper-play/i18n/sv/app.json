@@ -61,6 +61,8 @@
   "app.drawer.offline": "Offlineläge",
   "app.drawer.offline.title": "Hoppa över VIpers automatiska uppdateringskontroll vid start, så att du kan starta direkt offline eller medan du testar nya mod-DLL:er",
   "app.drawer.openSite": "Öppna {url}",
+  "app.drawer.overlayBadge": "Startnotis i spelet",
+  "app.drawer.overlayBadge.title": "Visa snabbknappstipset uppe till höger när spelet startar. Överläggets snabbknapp fortsätter fungera när det är avstängt.",
   "app.drawer.subtitle": "Modladdare",
   "app.drawer.uploadLogs": "Skicka kraschrapporter och loggar automatiskt",
   "app.drawer.uploadLogs.title": "Skickar automatiskt anonymiserade sessions- och kraschloggar var 60:e sekund under spel och vid avslut (sparas i 24 timmar, max 256 KB) för att fixa buggar snabbare",

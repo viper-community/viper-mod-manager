@@ -61,6 +61,8 @@
   "app.drawer.offline": "Chế độ ngoại tuyến",
   "app.drawer.offline.title": "Bỏ qua kiểm tra cập nhật VIper khi khởi động để chơi ngay khi ngoại tuyến hoặc khi thử DLL mod mới",
   "app.drawer.openSite": "Mở {url}",
+  "app.drawer.overlayBadge": "Thông báo khi vào game",
+  "app.drawer.overlayBadge.title": "Hiện gợi ý phím tắt ở góc trên bên phải khi mở game. Tắt đi vẫn giữ phím tắt lớp phủ hoạt động bình thường.",
   "app.drawer.subtitle": "Trình nạp mod",
   "app.drawer.uploadLogs": "Tự động gửi báo cáo sự cố & nhật ký",
   "app.drawer.uploadLogs.title": "Tự động gửi nhật ký phiên chơi và sự cố ẩn danh mỗi 60 giây khi đang chơi và khi thoát (lưu 24 giờ, tối đa 256 KB) để giúp sửa lỗi nhanh hơn",

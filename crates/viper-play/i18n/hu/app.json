@@ -61,6 +61,8 @@
   "app.drawer.offline": "Offline mód",
   "app.drawer.offline.title": "A VIper automatikus frissítéskeresésének kihagyása induláskor, hogy azonnal indíthass offline vagy új mod DLL-ek tesztelése közben",
   "app.drawer.openSite": "{url} megnyitása",
+  "app.drawer.overlayBadge": "Játékbeli indító tipp",
+  "app.drawer.overlayBadge.title": "A játék indulásakor megjeleníti a gyorsbillentyű tippet a jobb felső sarokban. Kikapcsolva is működik az overlay gyorsbillentyű.",
   "app.drawer.subtitle": "Modbetöltő",
   "app.drawer.uploadLogs": "Összeomlási jelentések és naplók automatikus küldése",
   "app.drawer.uploadLogs.title": "Automatikusan elküldi az anonimizált munkamenet- és összeomlási naplókat 60 másodpercenként játék közben és kilépéskor (24 órás megőrzés, max. 256 KB) a hibák gyorsabb javításához",
