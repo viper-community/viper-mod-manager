@@ -1962,7 +1962,52 @@ body {
 }
 
 .marketplace-sort-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex-shrink: 0;
+}
+
+.marketplace-sort-dir-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 12px;
+  background-color: rgba(13, 17, 29, 0.88);
+  border: 1px solid var(--border-hi);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.marketplace-sort-dir-btn:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background-color: rgba(22, 29, 48, 0.94);
+  color: var(--cyan);
+}
+
+.marketplace-sort-dir-btn:focus-visible {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+}
+
+.marketplace-sort-dir-btn.asc {
+  border-color: rgba(34, 211, 238, 0.42);
+  color: var(--cyan);
+}
+
+.marketplace-sort-dir-icon {
+  display: inline-block;
+  transition: transform 0.15s ease;
 }
 
 .marketplace-sort-select {

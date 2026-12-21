@@ -22,11 +22,14 @@ import { GAME_LANGUAGES, LANGUAGES, byCode, gameLanguageFor, getLanguage, resolv
 import {
   countModSources,
   countModStatuses,
+  defaultSortDir,
   hasInstalledModSettingsUi,
   hasInstalledPendingUpdate,
   hasStoreModSettingsUi,
   isModUpdateAvailable,
   isOfficialViperMod,
+  isValidMarketplaceSort,
+  isValidSortDirection,
   matchesModSource,
   matchesModStatus,
   partitionPendingUpdates,
@@ -37,6 +40,7 @@ import {
   type MarketplaceSort,
   type MarketplaceStatusFilter,
   type ModSourceFilter,
+  type SortDirection,
 } from "./modFilters";
 export {
   isOfficialViperMod,
@@ -45,6 +49,7 @@ export {
   type MarketplaceSort,
   type MarketplaceStatusFilter,
   type ModSourceFilter,
+  type SortDirection,
 };
 
 export type LauncherMode = "desktop" | "overlay";
@@ -95,6 +100,12 @@ export interface StoreModItem {
   /** Compatible launchers/runtimes (e.g. `["larp", "vodka", "victory"]`), primarily for external mods. */
   runtimes?: string[];
   downloads?: number;
+  addedAt?: string | null;
+  updatedAt?: string | null;
+  publishedAt?: string | null;
+  releasedAt?: string | null;
+  rating?: number | null;
+  ratingCount?: number | null;
   tags?: string[];
   installed: string | null;
   compatible: boolean;
@@ -1856,7 +1867,44 @@ export default function App() {
   const [sourceFilter, setSourceFilter] = useState<ModSourceFilter>("all");
   const [statusFilter, setStatusFilter] = useState<MarketplaceStatusFilter>("all");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<MarketplaceSort>("default");
+  const initialSort = useMemo(() => {
+    try {
+      if (typeof window === "undefined" || !window.localStorage) {
+        return { sortBy: "default" as MarketplaceSort, sortDir: "desc" as SortDirection };
+      }
+      const rawBy = window.localStorage.getItem("viper_marketplace_sort_by");
+      const sortBy: MarketplaceSort = isValidMarketplaceSort(rawBy) ? rawBy : "default";
+      const rawDir = window.localStorage.getItem("viper_marketplace_sort_dir");
+      const sortDir: SortDirection = isValidSortDirection(rawDir) ? rawDir : defaultSortDir(sortBy);
+      return { sortBy, sortDir };
+    } catch {
+      return { sortBy: "default" as MarketplaceSort, sortDir: "desc" as SortDirection };
+    }
+  }, []);
+  const [sortBy, setSortBy] = useState<MarketplaceSort>(initialSort.sortBy);
+  const [sortDir, setSortDir] = useState<SortDirection>(initialSort.sortDir);
+  const persistSort = (nextBy: MarketplaceSort, nextDir: SortDirection) => {
+    try {
+      if (typeof window === "undefined" || !window.localStorage) return;
+      window.localStorage.setItem("viper_marketplace_sort_by", nextBy);
+      window.localStorage.setItem("viper_marketplace_sort_dir", nextDir);
+    } catch {
+      // Ignore storage quota / privacy mode errors.
+    }
+  };
+  const handleSortByChange = (next: MarketplaceSort) => {
+    const nextDir = defaultSortDir(next);
+    setSortBy(next);
+    setSortDir(nextDir);
+    persistSort(next, nextDir);
+  };
+  const toggleSortDir = () => {
+    setSortDir((prev) => {
+      const next: SortDirection = prev === "desc" ? "asc" : "desc";
+      persistSort(sortBy, next);
+      return next;
+    });
+  };
   const [favoriteMods, setFavoriteMods] = useState<Set<string>>(() => loadFavoriteMods());
   const toggleFavoriteMod = (id: string) => {
     setFavoriteMods((prev) => {
@@ -3503,12 +3551,13 @@ export default function App() {
 
     return sortStoreMods(tagMatched, {
       sortBy,
+      sortDir,
       favoriteIds: favoriteMods,
       hasPendingUpdate: storeModHasPendingUpdate,
       isUpcoming: (m) => sourceFilter === "all" && isUpcomingViperRequirement(m, latestKnownLauncherVersion),
       pinUpdatesFirst: true,
     });
-  }, [statusMatchedStore, selectedTag, sortBy, favoriteMods, sourceFilter, latestKnownLauncherVersion, storeModHasPendingUpdate]);
+  }, [statusMatchedStore, selectedTag, sortBy, sortDir, favoriteMods, sourceFilter, latestKnownLauncherVersion, storeModHasPendingUpdate]);
 
   const partitionedStore = useMemo(
     () => partitionPendingUpdates(filteredStore, storeModHasPendingUpdate),
@@ -5263,13 +5312,37 @@ export default function App() {
                     className="marketplace-sort-select"
                     aria-label={t("app.marketplace.sort.label")}
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as MarketplaceSort)}
+                    onChange={(e) => handleSortByChange(e.target.value as MarketplaceSort)}
                   >
                     <option value="default">{t("app.marketplace.sort.featured")}</option>
-                    <option value="favorites">{t("app.marketplace.sort.favorites")}</option>
+                    <option value="downloads">{t("app.marketplace.sort.downloads")}</option>
+                    <option value="date">{t("app.marketplace.sort.date")}</option>
+                    <option value="rating">{t("app.marketplace.sort.rating")}</option>
                     <option value="name">{t("app.marketplace.sort.name")}</option>
+                    <option value="size">{t("app.marketplace.sort.size")}</option>
+                    <option value="favorites">{t("app.marketplace.sort.favorites")}</option>
                     <option value="installed">{t("app.marketplace.sort.installed")}</option>
                   </select>
+                  <button
+                    type="button"
+                    className={`marketplace-sort-dir-btn ${sortDir}`}
+                    onClick={toggleSortDir}
+                    aria-label={
+                      sortDir === "desc"
+                        ? t("app.marketplace.sort.dir.desc")
+                        : t("app.marketplace.sort.dir.asc")
+                    }
+                    title={
+                      sortDir === "desc"
+                        ? t("app.marketplace.sort.dir.desc")
+                        : t("app.marketplace.sort.dir.asc")
+                    }
+                    aria-pressed={sortDir === "asc"}
+                  >
+                    <span className="marketplace-sort-dir-icon" aria-hidden="true">
+                      {sortDir === "desc" ? "↓" : "↑"}
+                    </span>
+                  </button>
                 </div>
               </div>
 

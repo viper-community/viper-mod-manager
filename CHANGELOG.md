@@ -6,6 +6,13 @@ Each release starts with a `> ` summary of at most 3 sentences: it is what the l
 update card shows (the publish script refuses a release without one). The bullets below
 it are the full details, shown under "Full changelog".
 
+## v0.3.13 - 2026-12-21
+> The Mod Marketplace and viper-mods.com web store now let you sort mods by Featured, Downloads, Date, Rating, Name, File Size, Favorites, or Installed status in both descending and ascending order. Your chosen sort and direction are remembered automatically.
+
+- **Store sorting (descending & ascending)**: sort the Mod Marketplace by Featured, Downloads, Date (newest/oldest), Rating (highest/lowest, falling back to downloads when unrated), Name (A–Z / Z–A), File Size, Favorites First, or Installed First, with a dedicated `↓` / `↑` direction toggle button next to the sort picker.
+- **Persistent sort & 29 languages**: your chosen sort field and direction are remembered across restarts, with translations across all 29 launcher languages.
+- **Web store sorting**: `viper-mods.com/mods` and all `/mods/category/...` pages now include the matching Sort dropdown and `↓` / `↑` direction toggle.
+
 ## v0.3.12 - 2026-12-16
 > VIper Mod Manager now has its own repository (`viper-mod-manager.zip`), adds automatic `version.dll` proxy fallback when `xinput1_4.dll` is already used by another tool, and tightens the 700px sidebar layout.
 

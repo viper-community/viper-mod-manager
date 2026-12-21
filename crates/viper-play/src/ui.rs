@@ -580,6 +580,18 @@ struct UiStoreMod {
     /// Downloads so far (the marketplace counts them; the catalog comes most downloaded first).
     #[serde(default)]
     downloads: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    added_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    updated_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    published_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    released_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rating: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rating_count: Option<u64>,
     #[serde(default)]
     tags: Vec<String>,
     #[serde(default)]

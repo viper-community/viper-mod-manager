@@ -2,7 +2,39 @@ export type ModFramework = "viper" | "vise" | "external";
 export type ModSourceBucket = "viper" | "community" | "vise" | "external";
 export type ModSourceFilter = "all" | ModSourceBucket;
 export type MarketplaceStatusFilter = "all" | "favorites" | "installed" | "updates" | "not_installed";
-export type MarketplaceSort = "default" | "favorites" | "name" | "installed";
+export type MarketplaceSort =
+  | "default"
+  | "downloads"
+  | "date"
+  | "rating"
+  | "name"
+  | "size"
+  | "favorites"
+  | "installed";
+export type SortDirection = "desc" | "asc";
+
+export const VALID_MARKETPLACE_SORTS: readonly MarketplaceSort[] = [
+  "default",
+  "downloads",
+  "date",
+  "rating",
+  "name",
+  "size",
+  "favorites",
+  "installed",
+];
+
+export function isValidMarketplaceSort(value: unknown): value is MarketplaceSort {
+  return typeof value === "string" && (VALID_MARKETPLACE_SORTS as readonly string[]).includes(value);
+}
+
+export function isValidSortDirection(value: unknown): value is SortDirection {
+  return value === "desc" || value === "asc";
+}
+
+export function defaultSortDir(sortBy: MarketplaceSort): SortDirection {
+  return sortBy === "name" ? "asc" : "desc";
+}
 
 export interface FilterableAuthor {
   name: string;
@@ -16,7 +48,14 @@ export interface FilterableStoreMod {
   authors?: (FilterableAuthor | string)[];
   framework?: string | null;
   uiUrl?: string | null;
+  size?: number;
   downloads?: number;
+  addedAt?: string | null;
+  updatedAt?: string | null;
+  publishedAt?: string | null;
+  releasedAt?: string | null;
+  rating?: number | null;
+  ratingCount?: number | null;
   tags?: string[];
   installed: string | null;
   compatible: boolean;
@@ -229,8 +268,44 @@ export function hasInstalledModSettingsUi(
   return Boolean((m.customUiHtml && m.customUiHtml.trim().length > 0) || (store?.uiUrl && store.uiUrl.trim().length > 0));
 }
 
+export function parseModTimestamp(
+  mod: Pick<FilterableStoreMod, "updatedAt" | "addedAt" | "publishedAt" | "releasedAt">,
+): number | null {
+  const candidates = [mod.updatedAt, mod.addedAt, mod.publishedAt, mod.releasedAt];
+  for (const raw of candidates) {
+    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+      return raw;
+    }
+    if (typeof raw !== "string") continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (/^\d+(\.\d+)?$/.test(trimmed)) {
+      const n = Number(trimmed);
+      if (Number.isFinite(n) && n > 0) {
+        return n < 1e12 ? n * 1000 : n;
+      }
+    }
+    const parsed = Date.parse(trimmed);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+export function modRatingValue(
+  mod: Pick<FilterableStoreMod, "rating" | "ratingCount">,
+): number | null {
+  if (typeof mod.rating !== "number" || !Number.isFinite(mod.rating)) return null;
+  if (typeof mod.ratingCount === "number" && Number.isFinite(mod.ratingCount) && mod.ratingCount <= 0) {
+    return null;
+  }
+  return mod.rating;
+}
+
 export interface SortStoreModsOptions<T> {
   sortBy: MarketplaceSort;
+  sortDir?: SortDirection;
   favoriteIds: ReadonlySet<string>;
   hasPendingUpdate?: (m: T) => boolean;
   isUpcoming?: (m: T) => boolean;
@@ -239,15 +314,33 @@ export interface SortStoreModsOptions<T> {
 }
 
 export function sortStoreMods<
-  T extends Pick<FilterableStoreMod, "id" | "name" | "installed" | "version" | "compatible" | "downloads" | "beta">,
+  T extends Pick<
+    FilterableStoreMod,
+    | "id"
+    | "name"
+    | "installed"
+    | "version"
+    | "compatible"
+    | "downloads"
+    | "beta"
+    | "size"
+    | "addedAt"
+    | "updatedAt"
+    | "publishedAt"
+    | "releasedAt"
+    | "rating"
+    | "ratingCount"
+  >,
 >(mods: readonly T[], options: SortStoreModsOptions<T>): T[] {
   const {
     sortBy,
+    sortDir = defaultSortDir(sortBy),
     favoriteIds,
     hasPendingUpdate = (m) => isModUpdateAvailable(m),
     isUpcoming = () => false,
     pinUpdatesFirst = true,
   } = options;
+  const dir = sortDir === "asc" ? 1 : -1;
 
   return mods
     .map((m, i) => ({
@@ -258,24 +351,81 @@ export function sortStoreMods<
     }))
     .sort((a, b) => {
       if (a.upd !== b.upd) return a.upd - b.upd;
-      if (sortBy === "favorites") {
-        const fa = favoriteIds.has(a.m.id) ? 0 : 1;
-        const fb = favoriteIds.has(b.m.id) ? 0 : 1;
-        if (fa !== fb) return fa - fb;
-        return (b.m.downloads || 0) - (a.m.downloads || 0) || a.i - b.i;
+      const dlA = Number(a.m.downloads) || 0;
+      const dlB = Number(b.m.downloads) || 0;
+
+      if (sortBy === "downloads") {
+        const diff = (dlA - dlB) * dir;
+        return diff !== 0 ? diff : a.i - b.i;
       }
+
+      if (sortBy === "date") {
+        const ta = parseModTimestamp(a.m);
+        const tb = parseModTimestamp(b.m);
+        if (ta !== null && tb !== null) {
+          const diff = (ta - tb) * dir;
+          if (diff !== 0) return diff;
+          return (dlB - dlA) || (a.i - b.i);
+        }
+        if (ta !== null) return -1;
+        if (tb !== null) return 1;
+        return (dlB - dlA) || (a.i - b.i);
+      }
+
+      if (sortBy === "rating") {
+        const ra = modRatingValue(a.m);
+        const rb = modRatingValue(b.m);
+        if (ra !== null && rb !== null) {
+          const diff = (ra - rb) * dir;
+          if (diff !== 0) return diff;
+          const ca = Number(a.m.ratingCount) || 0;
+          const cb = Number(b.m.ratingCount) || 0;
+          const countDiff = (ca - cb) * dir;
+          if (countDiff !== 0) return countDiff;
+          const dlDiff = (dlA - dlB) * dir;
+          return dlDiff !== 0 ? dlDiff : a.i - b.i;
+        }
+        if (ra !== null) return -1;
+        if (rb !== null) return 1;
+        // Gracefully fall back to downloads when unrated.
+        const dlDiff = (dlA - dlB) * dir;
+        return dlDiff !== 0 ? dlDiff : a.i - b.i;
+      }
+
       if (sortBy === "name") {
-        return a.m.name.localeCompare(b.m.name, undefined, { sensitivity: "base" }) || a.i - b.i;
+        const cmp = a.m.name.localeCompare(b.m.name, undefined, {
+          sensitivity: "base",
+          numeric: true,
+        });
+        return cmp !== 0 ? cmp * dir : a.i - b.i;
       }
+
+      if (sortBy === "size") {
+        const sa = Number(a.m.size) || 0;
+        const sb = Number(b.m.size) || 0;
+        const diff = (sa - sb) * dir;
+        return diff !== 0 ? diff : a.i - b.i;
+      }
+
+      if (sortBy === "favorites") {
+        const fa = favoriteIds.has(a.m.id) ? 1 : 0;
+        const fb = favoriteIds.has(b.m.id) ? 1 : 0;
+        if (fa !== fb) return (fa - fb) * dir;
+        const dlDiff = (dlA - dlB) * dir;
+        return dlDiff !== 0 ? dlDiff : a.i - b.i;
+      }
+
       if (sortBy === "installed") {
-        const ra = a.m.installed ? 0 : 1;
-        const rb = b.m.installed ? 0 : 1;
-        if (ra !== rb) return ra - rb;
-        return (b.m.downloads || 0) - (a.m.downloads || 0) || a.i - b.i;
+        const ra = a.m.installed ? 1 : 0;
+        const rb = b.m.installed ? 1 : 0;
+        if (ra !== rb) return (ra - rb) * dir;
+        const dlDiff = (dlA - dlB) * dir;
+        return dlDiff !== 0 ? dlDiff : a.i - b.i;
       }
+
       // "default": keep installable mods ahead of upcoming (unreleased minViperVersion) entries.
       if (a.upcoming !== b.upcoming) return a.upcoming - b.upcoming;
-      return a.i - b.i;
+      return sortDir === "asc" ? b.i - a.i : a.i - b.i;
     })
     .map(({ m }) => m);
 }
