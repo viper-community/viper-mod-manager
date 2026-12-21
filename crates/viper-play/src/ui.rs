@@ -5362,7 +5362,7 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                 OVERLAY_HOST.with(|cell| {
                     if let Some(host) = cell.borrow_mut().as_mut() {
                         if let Some(mut b) = host.badge.take() {
-                            b.dismiss();
+                            b.dismiss_forever();
                         }
                     }
                 });

@@ -6,6 +6,12 @@ Each release starts with a `> ` summary of at most 3 sentences: it is what the l
 update card shows (the publish script refuses a release without one). The bullets below
 it are the full details, shown under "Full changelog".
 
+## v0.3.15 - 2026-12-21
+> You can now turn off the in-game top-right corner startup popup in Settings (or via `[overlay] show_startup_popup = false` in `viper.toml`). Turning it off keeps the overlay hotkey (`F10` / `Ctrl+R`) active so you can still open VIper in-game whenever you want.
+
+- **In-Game Startup Popup toggle**: new **In-Game Startup Popup** switch in the VIper Mod Manager sidebar settings (translated across all 29 languages, default on for discoverability). Turning it off suppresses the top-right corner hotkey pill on game launch and immediately dismisses it if toggled while in-game, while keeping the overlay hotkey active.
+- **`viper.toml` config support**: synced with `[overlay] show_startup_popup = true/false` in `%LOCALAPPDATA%\VIper\viper.toml` (also accepts `show_badge`) so desktop and `--overlay` launches always stay in sync and power users can edit `viper.toml` directly.
+
 ## v0.3.14 - 2026-12-21
 > Fixes a launch freeze ("Not Responding" / AppHang) that occurred right after the mod catalog loaded for players who did not yet have Kerosene installed, and fixes `Access Denied` errors when updating `xinput1_4.dll` beside the launcher.
 
