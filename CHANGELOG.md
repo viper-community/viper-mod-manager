@@ -6,6 +6,12 @@ Each release starts with a `> ` summary of at most 3 sentences: it is what the l
 update card shows (the publish script refuses a release without one). The bullets below
 it are the full details, shown under "Full changelog".
 
+## v0.3.14 - 2026-12-21
+> Fixes a launch freeze ("Not Responding" / AppHang) that occurred right after the mod catalog loaded for players who did not yet have Kerosene installed, and fixes `Access Denied` errors when updating `xinput1_4.dll` beside the launcher.
+
+- **Fixed launch freeze (AppHang)**: `Msg::StoreLoaded` in the launcher window loop called `install_default_mods` while holding the global UI state lock, which re-entrantly locked the same mutex when checking for external VISE folders for Kerosene. External VISE paths are now read from the already-held state and checked on the background worker thread.
+- **Fixed `xinput1_4.dll` Access Denied (`os error 5`)**: when a runtime such as ReVIctory sits in the same folder as the launcher, Windows keeps `xinput1_4.dll` mapped in the launcher process; `loader::put` now renames the in-use DLL aside to `.viper.old` before moving the updated proxy into place, and cleans up `.viper.old` on the next launch.
+
 ## v0.3.13 - 2026-12-21
 > The Mod Marketplace and viper-mods.com web store now let you sort mods by Featured, Downloads, Date, Rating, Name, File Size, Favorites, or Installed status in both descending and ascending order. Your chosen sort and direction are remembered automatically.
 

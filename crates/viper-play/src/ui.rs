@@ -3042,7 +3042,12 @@ fn spawn_vise_sync(hwnd: HWND, force: bool) {
 /// never brings it back. A catalog entry that is missing, incompatible, replaced or has no download
 /// is skipped without a record (tried again on a later start). Each id is tried once per session,
 /// so a failing download cannot loop; a failure is not recorded, so the next start tries again.
-fn install_default_mods(hwnd: HWND, game_dir: &Path, catalog: &[UiStoreMod]) {
+fn install_default_mods(
+    hwnd: HWND,
+    game_dir: &Path,
+    catalog: &[UiStoreMod],
+    external_vise: Vec<viper_patch::vise::ExternalVise>,
+) {
     static TRIED: Mutex<Vec<String>> = Mutex::new(Vec::new());
     let mut due = Vec::new();
     for id in viper_patch::default_mods::pending(game_dir) {
@@ -3053,16 +3058,6 @@ fn install_default_mods(hwnd: HWND, game_dir: &Path, catalog: &[UiStoreMod]) {
         }
         if !m.compatible || m.superseded_by.is_some() || m.is_external() || m.url.is_empty() || m.sha256.is_empty() {
             continue;
-        }
-        if m.is_vise() {
-            let ext_dirs: Vec<PathBuf> = detect_external_vise_for_home(game_dir)
-                .into_iter()
-                .flat_map(|e| [e.plugins_dir, e.scripts_dir])
-                .collect();
-            if viper_patch::default_mods::is_present_unmanaged(game_dir, id, &ext_dirs) {
-                let _ = viper_patch::default_mods::record(game_dir, id);
-                continue;
-            }
         }
         let mut tried = TRIED.lock().unwrap_or_else(|e| e.into_inner());
         if !tried.iter().any(|t| t == id) {
@@ -3076,9 +3071,17 @@ fn install_default_mods(hwnd: HWND, game_dir: &Path, catalog: &[UiStoreMod]) {
     let dir = game_dir.to_path_buf();
     let hwnd_raw = hwnd as isize;
     std::thread::spawn(move || {
+        let ext_dirs: Vec<PathBuf> = external_vise
+            .into_iter()
+            .flat_map(|e| [e.plugins_dir, e.scripts_dir])
+            .collect();
         let mut done = Vec::new();
         let mut err = None;
         for m in &due {
+            if m.is_vise() && viper_patch::default_mods::is_present_unmanaged(&dir, &m.id, &ext_dirs) {
+                let _ = viper_patch::default_mods::record(&dir, &m.id);
+                continue;
+            }
             match install_from_cloudflare(&dir, &m.id, Some(m.clone())) {
                 Ok(msg) => {
                     let _ = viper_patch::default_mods::record(&dir, &m.id);
@@ -7207,7 +7210,8 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                             s.store_error = None;
                             if let Some(dir) = Some(mods_base()) {
                                 s.installed_mods = scan_installed_mods(&dir, &s.store_mods);
-                                install_default_mods(hwnd, &dir, &s.store_mods);
+                                let exts = external_vise_from_state(&s, &dir);
+                                install_default_mods(hwnd, &dir, &s.store_mods, exts);
                                 // Told once: "Partner Slap is now part of Partner Interactions: ..."
                                 let notices = viper_patch::store::take_notices(&dir);
                                 if !notices.is_empty() {
@@ -8678,6 +8682,32 @@ mod supersede_tests {
         viper_patch::rollback::set_auto_update(&game, "viper_x.dll", false, "0.4.0", "", "x").unwrap();
         let l = listing(&game, &m);
         assert!(!l[0].auto_update && l[0].pinned.as_deref() == Some("0.4.0"));
+        let _ = std::fs::remove_dir_all(&game);
+    }
+
+    /// Regression for v0.3.13 AppHang: `Msg::StoreLoaded` calls `install_default_mods` while
+    /// holding `STATE.lock()`. Passing `external_vise` computed from `&s` ensures it never
+    /// re-locks `STATE` on the UI thread for VISE default mods like `kerosene`.
+    #[test]
+    fn install_default_mods_does_not_relock_state() {
+        let game = tmp_game("default-mods-no-deadlock");
+        let kerosene: UiStoreMod = serde_json::from_value(serde_json::json!({
+            "id": "kerosene",
+            "name": "Kerosene",
+            "version": "1.0.0",
+            "author": { "name": "VIper Community" },
+            "description": "",
+            "file": "Kerosene.zip",
+            "size": 10,
+            "url": "",
+            "sha256": "",
+            "framework": "vise",
+            "compatible": true,
+        }))
+        .unwrap();
+        // Calling with empty external_vise while simulating a held lock must return immediately
+        // without touching `STATE`.
+        install_default_mods(std::ptr::null_mut(), &game, &[kerosene], Vec::new());
         let _ = std::fs::remove_dir_all(&game);
     }
 

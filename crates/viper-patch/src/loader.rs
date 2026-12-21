@@ -428,7 +428,13 @@ pub fn is_our_proxy(bytes: &[u8]) -> bool {
 
 /// Writes `bytes` to `path` unless it holds them already (beside it, then renamed over it).
 /// `Ok(false)`: unchanged.
+///
+/// On Windows, a DLL mapped into the running process (such as `xinput1_4.dll` in `program_dir`
+/// when a runtime sits beside `viper-mod-manager.exe`) cannot be overwritten in-place (`os error 5`),
+/// but Windows DOES allow renaming it aside to `*.viper.old` before moving the new file into place.
 fn put(path: &Path, bytes: &[u8]) -> Result<bool, String> {
+    let old = path.with_extension("viper.old");
+    let _ = std::fs::remove_file(&old);
     if std::fs::read(path).is_ok_and(|b| b == bytes) {
         return Ok(false);
     }
@@ -437,10 +443,22 @@ fn put(path: &Path, bytes: &[u8]) -> Result<bool, String> {
     }
     let tmp = path.with_extension("viper.tmp");
     std::fs::write(&tmp, bytes).map_err(|e| crate::fetch::format_io_error("cannot write", &tmp, &e))?;
-    std::fs::rename(&tmp, path).map_err(|e| {
+    if let Err(e) = std::fs::rename(&tmp, path) {
+        if e.kind() == std::io::ErrorKind::PermissionDenied && path.exists() {
+            let _ = std::fs::remove_file(&old);
+            if std::fs::rename(path, &old).is_ok() {
+                if let Err(e2) = std::fs::rename(&tmp, path) {
+                    let _ = std::fs::rename(&old, path);
+                    let _ = std::fs::remove_file(&tmp);
+                    return Err(crate::fetch::format_io_error("cannot write", path, &e2));
+                }
+                let _ = std::fs::remove_file(&old);
+                return Ok(true);
+            }
+        }
         let _ = std::fs::remove_file(&tmp);
-        crate::fetch::format_io_error("cannot write", path, &e)
-    })?;
+        return Err(crate::fetch::format_io_error("cannot write", path, &e));
+    }
     Ok(true)
 }
 
@@ -1943,6 +1961,22 @@ mod tests {
         assert!(has(d.join("custom")), "a folder in a data variable");
         assert!(!has(saves_dir(&home)), "never VIper's own");
         assert!(!has(local.join("larp/data")), "missing folders are left out");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn put_cleans_stale_viper_old_and_updates_atomically() {
+        let d = tmp("put-old");
+        std::fs::create_dir_all(&d).unwrap();
+        let target = d.join("xinput1_4.dll");
+        let stale_old = target.with_extension("viper.old");
+        std::fs::write(&target, b"old-proxy").unwrap();
+        std::fs::write(&stale_old, b"stale-old").unwrap();
+
+        assert_eq!(put(&target, b"new-proxy").unwrap(), true);
+        assert_eq!(std::fs::read(&target).unwrap(), b"new-proxy");
+        assert!(!stale_old.exists(), "stale .viper.old should be removed");
+        assert_eq!(put(&target, b"new-proxy").unwrap(), false, "identical bytes should be a no-op");
         std::fs::remove_dir_all(&d).unwrap();
     }
 
