@@ -2965,8 +2965,13 @@ fn external_vise_from_state(s: &Shared, home: &Path) -> Vec<viper_patch::vise::E
             RuntimeKind::Custom { command } => command.trim().trim_matches('"'),
         };
         let p = PathBuf::from(raw);
-        if let Some(dir) = p.parent().filter(|d| d.is_dir()) {
+        let unwrapped = viper_patch::loader::runtime_beside_launcher(&p).unwrap_or(p);
+        if let Some(dir) = unwrapped.parent().filter(|d| d.is_dir()) {
             extra.push((rt.name.clone(), dir.to_path_buf()));
+            let bin = dir.join("bin");
+            if bin.is_dir() {
+                extra.push((rt.name.clone(), bin));
+            }
         }
     }
     if let Some(ref run) = s.running {
@@ -7900,10 +7905,7 @@ fn resolve_active_shader_exe(s: &Shared) -> Option<PathBuf> {
                         return None;
                     }
                     let recognized = crate::vodka::is_vodka_runtime(&p)
-                        || std::fs::read(&p)
-                            .ok()
-                            .and_then(|b| viper_patch::loader::classify(&b))
-                            .is_some();
+                        || viper_patch::loader::classify_path(&p).is_some();
                     recognized.then_some(p)
                 }
             })
