@@ -59,6 +59,7 @@ mod overlay;
 mod runtime;
 mod runtime_detect;
 mod saves;
+mod settings_isolation;
 mod surface_host;
 #[cfg_attr(not(windows), allow(dead_code))] // used by `system`, which is Windows-only
 mod crash_hints;
@@ -1975,6 +1976,62 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
         println!("custom env     {k}={v}");
         cmd.env(k, v);
     }
+    // Isolate `<data_dir>\7952987A\settings.ini` per runtime while keeping game saves shared.
+    let (primary_env_key, rt_specific_data_dir, uses_shared_dir, fallback_local_subdir) =
+        if let Some(ref vp) = vodka_plan {
+            ("LARP_DATA_DIR", vp.data_dir.clone(), false, Some("larp"))
+        } else if let Some(ref lp) = leila_plan {
+            ("LEILA_DATA_DIR", lp.data_dir.clone(), false, None)
+        } else if is_clancy {
+            ("CLANCY_DATA_DIR", clancy_data_dir.clone(), false, None)
+        } else if is_larp_runtime
+            || matches!(
+                active_managed,
+                Some(runtime::ManagedRuntime::Larp | runtime::ManagedRuntime::LarpAmd)
+            )
+        {
+            let larp_data = runtime_exe_path
+                .as_deref()
+                .and_then(|p| p.parent())
+                .filter(|d| !d.as_os_str().is_empty())
+                .map(|rt_dir| rt_dir.parent().unwrap_or(rt_dir).join("data"));
+            ("LARP_DATA_DIR", larp_data, true, Some("larp"))
+        } else if matches!(active_managed, Some(runtime::ManagedRuntime::Darner))
+            || runtime_exe_path
+                .as_deref()
+                .and_then(|p| p.file_name())
+                .is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().contains("darner"))
+        {
+            ("DARNER_DATA_DIR", None, true, Some("darner"))
+        } else {
+            ("VICTORY_DATA_DIR", None, true, Some("victory"))
+        };
+    let settings_runtime_key = match &chosen_runtime {
+        ChosenRuntime::Managed { runtime, .. } => {
+            settings_isolation::runtime_key_for_managed(runtime.id())
+        }
+        ChosenRuntime::Victory(rt) => settings_isolation::runtime_key_for_exe(rt),
+        ChosenRuntime::Custom { name, command } => {
+            settings_isolation::runtime_key_for_custom(name, runtime_exe_path.as_deref(), command)
+        }
+    };
+    let shared_dir_for_settings = saves::shared_saves_dir();
+    let local_app_for_settings = std::env::var_os("LOCALAPPDATA")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from);
+    let mut settings_guard = settings_isolation::resolve_effective_data_dir(
+        primary_env_key,
+        &custom_env_pairs,
+        &|k| std::env::var_os(k),
+        rt_specific_data_dir.as_deref(),
+        share_saves,
+        uses_shared_dir,
+        shared_dir_for_settings.as_deref(),
+        fallback_local_subdir,
+        local_app_for_settings.as_deref(),
+    )
+    .map(|data_dir| settings_isolation::SettingsGuard::enter(&data_dir, settings_runtime_key));
+
     #[cfg(windows)]
     ui::stop_live_surface();
     let launch_runtime_dir = std::path::Path::new(cmd.get_program())
@@ -2028,6 +2085,9 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
     let (final_pid, exit_code) = follow_restarts(child.id(), watch.stop(), exit_code);
     #[cfg(not(windows))]
     let final_pid = child.id();
+    if let Some(ref mut guard) = settings_guard {
+        guard.save();
+    }
     surface.stop();
     companion_link.stop();
     beta_log_guard.stop();
