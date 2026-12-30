@@ -300,6 +300,7 @@ pub mod win {
         height: i32,
         shown: bool,
         dismissed: bool,
+        last_pos: Option<(i32, i32)>,
         text: String,
     }
 
@@ -364,6 +365,7 @@ pub mod win {
                     height: 0,
                     shown: false,
                     dismissed: false,
+                    last_pos: None,
                     text: String::new(),
                 };
                 b.set_text(initial_text, dpi);
@@ -386,6 +388,7 @@ pub mod win {
             }
             self.dismissed = true;
             self.shown = false;
+            self.last_pos = None;
             if !self.hwnd.is_null() {
                 unsafe {
                     ShowWindow(self.hwnd, SW_HIDE);
@@ -401,6 +404,8 @@ pub mod win {
         }
 
         /// Updates badge position/visibility relative to the game window.
+        /// Caches `(x, y)` so unchanged frames never call `SetWindowPos(..., HWND_TOPMOST, ...)`,
+        /// avoiding 60 Hz DWM z-order churn over DX12 `FLIP_DISCARD` swap chains.
         pub fn sync(&mut self, game_rect: Option<RECT>, game_focused: bool, overlay_open: bool, dpi: i32) {
             if self.dismissed || self.hwnd.is_null() {
                 return;
@@ -410,6 +415,7 @@ pub mod win {
                 if self.shown {
                     unsafe { ShowWindow(self.hwnd, SW_HIDE) };
                     self.shown = false;
+                    self.last_pos = None;
                 }
                 return;
             }
@@ -417,20 +423,24 @@ pub mod win {
             let margin = (18 * dpi.max(96)) / 96;
             let x = (r.right - self.width - margin).max(r.left + 8);
             let y = r.top + margin;
-            unsafe {
-                SetWindowPos(
-                    self.hwnd,
-                    HWND_TOPMOST,
-                    x,
-                    y,
-                    self.width,
-                    self.height,
-                    SWP_NOACTIVATE | SWP_NOSIZE,
-                );
-                if !self.shown {
-                    ShowWindow(self.hwnd, SW_SHOWNOACTIVATE);
-                    self.shown = true;
+            let pos = (x, y);
+            if !self.shown || self.last_pos != Some(pos) {
+                unsafe {
+                    SetWindowPos(
+                        self.hwnd,
+                        HWND_TOPMOST,
+                        x,
+                        y,
+                        self.width,
+                        self.height,
+                        SWP_NOACTIVATE | SWP_NOSIZE,
+                    );
+                    if !self.shown {
+                        ShowWindow(self.hwnd, SW_SHOWNOACTIVATE);
+                        self.shown = true;
+                    }
                 }
+                self.last_pos = Some(pos);
             }
         }
 
@@ -616,6 +626,7 @@ pub mod win {
                 ReleaseDC(null_mut(), screen);
                 self.width = w;
                 self.height = h;
+                self.last_pos = None;
             }
         }
     }

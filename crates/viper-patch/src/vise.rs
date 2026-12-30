@@ -104,15 +104,29 @@ pub fn root_dir(home: &Path) -> PathBuf {
 
 /// VIper's persisted VISE preferences (`<home>\vise\vise-settings.toml`). Whether VISE updates
 /// itself is not here: it is VISE's auto-update pin ([`PIN_KEY`], see [`auto_updates`]).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
+    /// Enable VIper's built-in VISE runtime (default `true`). When `false`, VIper will not boot
+    /// `<home>\vise\vise_core.dll` (removes `.viper-boot`) even if VISE mods are installed.
+    #[serde(default = "yes")]
+    pub enabled: bool,
     /// Boot VISE on every game launch even with zero user/store VISE mods enabled.
     #[serde(default)]
     pub always_load: bool,
     /// Last Unix timestamp (seconds) we checked for a VISE update.
     #[serde(default)]
     pub last_check_unix: u64,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            always_load: false,
+            last_check_unix: 0,
+        }
+    }
 }
 
 fn yes() -> bool {
@@ -294,6 +308,8 @@ pub struct ViseStatus {
     pub latest_version: Option<String>,
     pub update_available: bool,
     pub dir: String,
+    #[serde(default = "yes")]
+    pub enabled: bool,
     pub always_load: bool,
     /// VISE updates itself (it isn't pinned; see [`auto_updates`]).
     pub auto_update: bool,
@@ -1078,7 +1094,11 @@ pub fn should_boot_builtin(home: &Path) -> bool {
     if !dir.join(CORE_DLL).is_file() {
         return false;
     }
-    if Settings::load(home).always_load {
+    let settings = Settings::load(home);
+    if !settings.enabled {
+        return false;
+    }
+    if settings.always_load {
         return true;
     }
     // Any enabled plugin besides the two silent core runtimes (`vise-luau.asi`, `vise-vfs.asi`).
@@ -1134,12 +1154,15 @@ fn has_vfs_files(dir: &Path) -> bool {
 
 /// Keeps `<home>\vise\.viper-boot` in sync with [`should_boot_builtin`] so `#![no_std]`
 /// `viper_core.dll` can decide whether to boot VISE with a single `GetFileAttributesW` call.
+/// Idempotent: skips disk writes when the marker is already in the desired state.
 pub fn refresh_boot_marker(home: &Path) -> bool {
     let boot = should_boot_builtin(home);
     let marker = root_dir(home).join(BOOT_MARKER_FILE);
     if boot {
-        let _ = write_atomic(&marker, b"1\n");
-    } else {
+        if std::fs::read(&marker).ok().as_deref() != Some(b"1\n") {
+            let _ = write_atomic(&marker, b"1\n");
+        }
+    } else if marker.exists() {
         let _ = std::fs::remove_file(&marker);
     }
     boot
@@ -1247,7 +1270,16 @@ pub fn plan_zip_mod(zip_bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, Strin
             return Err(format!("VISE mod ZIP cannot overwrite VISE runtime file: {rel}"));
         }
 
-        let dest = if lower.starts_with("plugins/") || lower.starts_with("scripts/") || lower.starts_with("mods/") {
+        let dest = if lower.starts_with("plugins/") || lower.starts_with("scripts/") {
+            rel
+        } else if lower.starts_with("mods/") {
+            // Runtimes such as VODKA load `.dll`/`.asi` directly from `<runtime>/mods/` even when
+            // VISE is completely disabled; executable code in VISE mods belongs in `plugins/`.
+            if lower.ends_with(".asi") || lower.ends_with(".dll") {
+                return Err(format!(
+                    "VISE mod ZIP cannot place executable DLL/ASI inside mods/: {rel} (place plugins under plugins/)"
+                ));
+            }
             rel
         } else if lower.starts_with("stream/") {
             format!("mods/{rel}")
@@ -1679,11 +1711,66 @@ pub fn detect_external_vise(home: &Path, candidates: &[(String, PathBuf)]) -> Ve
 }
 
 /// Tracking manifest written inside an external VISE directory (`<vodka-dir>\.viper-synced-vise.toml`).
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct SyncManifest {
     /// Relative path inside external VISE dir -> SHA-256 of the file VIper wrote there.
     #[serde(default)]
     files: BTreeMap<String, String>,
+}
+
+/// Scans active VISE v0.5+ packages (`packages/<id>/vise.mod.json`) in an external VISE directory
+/// and returns `(declared_plugin_filenames_lower, declared_script_filenames_lower)` so flat
+/// mirroring never duplicates a plugin or Luau script already provided by an active package.
+fn active_external_package_claims(ext: &ExternalVise) -> (BTreeSet<String>, BTreeSet<String>) {
+    let mut plugins = BTreeSet::new();
+    let mut scripts = BTreeSet::new();
+    let packages_dir = ext
+        .scripts_dir
+        .parent()
+        .unwrap_or(&ext.dir)
+        .join("packages");
+    let Ok(rd) = std::fs::read_dir(&packages_dir) else {
+        return (plugins, scripts);
+    };
+    for entry in rd.flatten() {
+        let pkg_dir = entry.path();
+        if !pkg_dir.is_dir() {
+            continue;
+        }
+        let Some(folder) = pkg_dir.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if folder.eq_ignore_ascii_case(DISABLED_DIR) || folder.starts_with('.') {
+            continue;
+        }
+        let Ok(raw) = std::fs::read(pkg_dir.join("vise.mod.json")) else {
+            continue;
+        };
+        let Ok(doc) = serde_json::from_slice::<serde_json::Value>(&raw) else {
+            continue;
+        };
+        if doc["schema"].as_str() != Some("vise.mod.v1") {
+            continue;
+        }
+        if let Some(id) = doc["id"].as_str().filter(|s| !s.is_empty()) {
+            scripts.insert(format!("{}.luau", id.to_ascii_lowercase()));
+        }
+        if let Some(entry_rel) = doc["entry"].as_str() {
+            if let Some(fname) = Path::new(entry_rel).file_name().and_then(|n| n.to_str()) {
+                if !fname.eq_ignore_ascii_case("main.luau") {
+                    scripts.insert(fname.to_ascii_lowercase());
+                }
+            }
+        }
+        if let Some(arr) = doc["plugins"].as_array() {
+            for p in arr.iter().filter_map(|v| v.as_str()) {
+                if let Some(fname) = Path::new(p).file_name().and_then(|n| n.to_str()) {
+                    plugins.insert(fname.to_ascii_lowercase());
+                }
+            }
+        }
+    }
+    (plugins, scripts)
 }
 
 /// Maps a `<home>\vise\` relative path (`plugins/...`, `scripts/...`, `mods/...`) into an
@@ -1718,13 +1805,38 @@ fn external_dest_for(ext: &ExternalVise, rel: &str) -> (PathBuf, String) {
     (ext.dir.join(rel), rel.to_string())
 }
 
-/// Mirrors VIper's enabled VISE store mods into an external VISE installation (e.g. VODKA).
-/// Never overwrites user-placed files; removes files VIper previously mirrored when disabled or
-/// uninstalled.
-pub fn sync_external(home: &Path, ext: &ExternalVise) -> Result<(), String> {
-    if !ext.active {
-        return Ok(());
+/// Removes a previously mirrored file (and any `.disabled/` copy) from `ext.dir` only if its
+/// current SHA-256 still matches `expected_sha` (so user-edited files are never deleted).
+fn remove_mirrored_if_owned(ext_dir: &Path, key: &str, expected_sha: &str) {
+    let p = ext_dir.join(key);
+    if let Ok(bytes) = std::fs::read(&p) {
+        if sha256_hex(&bytes).eq_ignore_ascii_case(expected_sha) {
+            let _ = std::fs::remove_file(&p);
+        }
     }
+    if let (Some(parent), Some(fname)) = (p.parent(), p.file_name()) {
+        let parked = parent.join(DISABLED_DIR).join(fname);
+        if let Ok(bytes) = std::fs::read(&parked) {
+            if sha256_hex(&bytes).eq_ignore_ascii_case(expected_sha) {
+                let _ = std::fs::remove_file(&parked);
+            }
+        }
+    }
+}
+
+/// Mirrors VIper's enabled VISE store mods into an external VISE installation (e.g. VODKA).
+///
+/// Guarantees:
+/// - **Idempotent**: never rewrites an already-identical destination file (preserving `mtime` so
+///   VISE's `enable_plugin_watch` / `enable_luau_watch` hot-reload watchers never enter a loop).
+/// - **Never overwrites or adopts pre-existing user files**: if a file already exists in external
+///   VISE and wasn't written by VIper, VIper leaves it alone and never claims ownership.
+/// - **Package-aware**: skips mirroring a flat `.asi`/`.luau` if an active external VISE
+///   `packages/<id>/` already provides it.
+/// - **Prunes orphans even when `!ext.active`**: if the user disabled external VISE and disabled or
+///   uninstalled mods in VIper, previously mirrored files tracked in `.viper-synced-vise.toml` are
+///   still cleaned up cleanly instead of lingering.
+pub fn sync_external(home: &Path, ext: &ExternalVise) -> Result<(), String> {
     let manifest_path = ext.dir.join(SYNC_MANIFEST_FILE);
     let prev: SyncManifest = std::fs::read_to_string(&manifest_path)
         .ok()
@@ -1735,23 +1847,78 @@ pub fn sync_external(home: &Path, ext: &ExternalVise) -> Result<(), String> {
     let state = StoreState::load(home);
     let mut next = SyncManifest::default();
 
+    if !ext.active {
+        // External VISE is currently disabled (e.g. `xinput1_4.dll.off`): do NOT write any new
+        // files, but DO prune previously mirrored files whose mods are now disabled/removed so
+        // they cannot linger and double-run when external VISE is re-enabled later.
+        let mut active_keys: BTreeSet<String> = BTreeSet::new();
+        for entry in state.installed.values() {
+            if !entry.enabled {
+                continue;
+            }
+            for rel in &entry.files {
+                let (_, key) = external_dest_for(ext, rel);
+                active_keys.insert(key);
+            }
+        }
+        for (old_key, old_sha) in &prev.files {
+            if active_keys.contains(old_key) {
+                next.files.insert(old_key.clone(), old_sha.clone());
+            } else {
+                remove_mirrored_if_owned(&ext.dir, old_key, old_sha);
+            }
+        }
+        if next == prev {
+            return Ok(());
+        }
+        if next.files.is_empty() {
+            let _ = std::fs::remove_file(&manifest_path);
+            return Ok(());
+        }
+        let text = toml::to_string(&next).map_err(|e| e.to_string())?;
+        return write_atomic(&manifest_path, text.as_bytes());
+    }
+
+    let (pkg_plugins, pkg_scripts) = active_external_package_claims(ext);
+
     for entry in state.installed.values() {
         if !entry.enabled {
             continue;
         }
         for rel in &entry.files {
+            let lower = rel.to_ascii_lowercase();
+            // Never mirror executable DLL/ASI files into `<runtime>/mods/` (VODKA loads that
+            // folder directly even when VISE is disabled).
+            if lower.starts_with("mods/") && (lower.ends_with(".asi") || lower.ends_with(".dll")) {
+                continue;
+            }
             let src = vise_root.join(rel);
             let Ok(bytes) = std::fs::read(&src) else { continue };
             let sha = sha256_hex(&bytes);
             let (dst, key) = external_dest_for(ext, rel);
 
-            // Safety: never overwrite a file the user put there themselves unless VIper already owns it.
-            if dst.is_file() && !prev.files.contains_key(&key) {
-                let existing_sha = std::fs::read(&dst).map(|b| sha256_hex(&b)).unwrap_or_default();
-                if existing_sha != sha {
+            // Skip mirroring a flat plugin/script if an active external VISE package already
+            // provides it (and VIper doesn't already own this flat file).
+            if !prev.files.contains_key(&key) {
+                let fname = Path::new(rel)
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .map(str::to_ascii_lowercase)
+                    .unwrap_or_default();
+                let claimed_by_pkg = (lower.starts_with("plugins/") && pkg_plugins.contains(&fname))
+                    || (lower.starts_with("scripts/") && pkg_scripts.contains(&fname));
+                if claimed_by_pkg {
                     continue;
                 }
             }
+
+            // Safety: never overwrite OR adopt ownership of a file the user placed themselves
+            // before VIper ever synced it (even if its SHA matches — otherwise disabling in VIper
+            // would later delete the user's own external-VISE file!).
+            if dst.is_file() && !prev.files.contains_key(&key) {
+                continue;
+            }
+
             // If the user parked a VIper-synced file into `.disabled/` from VODKA's own UI and
             // its hash still matches what we previously synced, respect their VODKA toggle.
             if let Some(prev_sha) = prev.files.get(&key) {
@@ -1765,8 +1932,25 @@ pub fn sync_external(home: &Path, ext: &ExternalVise) -> Result<(), String> {
                     }
                 }
             }
+
+            // Idempotent write guard: if `dst` already has the exact same bytes on disk, DO NOT
+            // call `write_atomic`! Replacing the file bumps its `mtime` and causes VISE's plugin
+            // and Luau watchers to reload every mod in an infinite loop.
+            if dst.is_file() {
+                if let Ok(existing) = std::fs::read(&dst) {
+                    if sha256_hex(&existing).eq_ignore_ascii_case(&sha) {
+                        next.files.insert(key, sha);
+                        continue;
+                    }
+                }
+            }
+
             if write_atomic(&dst, &bytes).is_ok() {
                 next.files.insert(key, sha);
+            } else if let Some(prev_sha) = prev.files.get(&key) {
+                // Keep tracking ownership if a running game held a lock on the file during an
+                // attempted update so we don't lose track of it.
+                next.files.insert(key, prev_sha.clone());
             }
         }
     }
@@ -1776,23 +1960,14 @@ pub fn sync_external(home: &Path, ext: &ExternalVise) -> Result<(), String> {
         if next.files.contains_key(old_key) {
             continue;
         }
-        let p = ext.dir.join(old_key);
-        if let Ok(bytes) = std::fs::read(&p) {
-            if sha256_hex(&bytes).eq_ignore_ascii_case(old_sha) {
-                let _ = std::fs::remove_file(&p);
-            }
-        }
-        if let (Some(parent), Some(fname)) = (p.parent(), p.file_name()) {
-            let parked = parent.join(DISABLED_DIR).join(fname);
-            if let Ok(bytes) = std::fs::read(&parked) {
-                if sha256_hex(&bytes).eq_ignore_ascii_case(old_sha) {
-                    let _ = std::fs::remove_file(&parked);
-                }
-            }
-        }
+        remove_mirrored_if_owned(&ext.dir, old_key, old_sha);
     }
 
-    if next.files.is_empty() && !manifest_path.exists() {
+    if next == prev {
+        return Ok(());
+    }
+    if next.files.is_empty() {
+        let _ = std::fs::remove_file(&manifest_path);
         return Ok(());
     }
     let text = toml::to_string(&next).map_err(|e| e.to_string())?;
@@ -1830,6 +2005,7 @@ pub fn status(
         latest_version,
         update_available,
         dir: root_dir(home).to_string_lossy().into_owned(),
+        enabled: settings.enabled,
         always_load: settings.always_load,
         auto_update: pinned.is_none(),
         pinned,
@@ -2209,5 +2385,194 @@ mod tests {
         set_auto_update(home, true).unwrap();
         hold_after_install(home, "0.5.1", Some("0.5.1")).unwrap();
         assert!(auto_updates(home));
+    }
+
+    #[test]
+    fn sync_external_preserves_mtime_when_unchanged() {
+        let t = Tmp::new("sync-mtime");
+        let home = t.0.join("viper");
+        let vodka = t.0.join("vodka");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::create_dir_all(&vodka).unwrap();
+        std::fs::write(vodka.join(PROXY_DLL), fake_vise_proxy()).unwrap();
+        std::fs::write(vodka.join(CORE_DLL), fake_pe64()).unwrap();
+        install_bundle_bytes(&root_dir(&home), &make_bundle_zip("0.5.0"), InstallMode::BuiltIn).unwrap();
+
+        let exts = detect_external_vise(&home, &[("VODKA".into(), vodka.clone())]);
+        assert_eq!(exts.len(), 1);
+        install_store_mod(&home, "loop-script", "1.0.0", "loop.luau", b"return 42\n", &exts).unwrap();
+        install_store_mod(&home, "loop-asi", "1.0.0", "loop.asi", &fake_pe64(), &exts).unwrap();
+
+        let luau_dst = vodka.join("scripts/loop.luau");
+        let asi_dst = vodka.join("plugins/loop.asi");
+        let manifest_dst = vodka.join(SYNC_MANIFEST_FILE);
+        let boot_marker = root_dir(&home).join(BOOT_MARKER_FILE);
+        let m_luau_1 = std::fs::metadata(&luau_dst).unwrap().modified().unwrap();
+        let m_asi_1 = std::fs::metadata(&asi_dst).unwrap().modified().unwrap();
+        let m_manifest_1 = std::fs::metadata(&manifest_dst).unwrap().modified().unwrap();
+        let m_boot_1 = std::fs::metadata(&boot_marker).unwrap().modified().unwrap();
+
+        // Sleep briefly so any accidental rewrite produces a strictly newer mtime.
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        sync_external(&home, &exts[0]).unwrap();
+        refresh_boot_marker(&home);
+
+        assert_eq!(
+            std::fs::metadata(&luau_dst).unwrap().modified().unwrap(),
+            m_luau_1,
+            "sync_external MUST NOT rewrite identical .luau file (breaks VISE watcher!)"
+        );
+        assert_eq!(
+            std::fs::metadata(&asi_dst).unwrap().modified().unwrap(),
+            m_asi_1,
+            "sync_external MUST NOT rewrite identical .asi file (breaks VISE watcher!)"
+        );
+        assert_eq!(
+            std::fs::metadata(&manifest_dst).unwrap().modified().unwrap(),
+            m_manifest_1,
+            "sync_external MUST NOT rewrite identical sync manifest"
+        );
+        assert_eq!(
+            std::fs::metadata(&boot_marker).unwrap().modified().unwrap(),
+            m_boot_1,
+            "refresh_boot_marker MUST NOT rewrite existing .viper-boot"
+        );
+    }
+
+    #[test]
+    fn sync_external_never_adopts_preexisting_user_files() {
+        let t = Tmp::new("no-adopt");
+        let home = t.0.join("viper");
+        let vodka = t.0.join("vodka");
+        std::fs::create_dir_all(vodka.join("scripts")).unwrap();
+        std::fs::write(vodka.join(PROXY_DLL), fake_vise_proxy()).unwrap();
+        std::fs::write(vodka.join(CORE_DLL), fake_pe64()).unwrap();
+        install_bundle_bytes(&root_dir(&home), &make_bundle_zip("0.5.0"), InstallMode::BuiltIn).unwrap();
+
+        // User already manually placed an IDENTICAL copy in VODKA before installing in VIper.
+        let content = b"print('user owned')\n";
+        std::fs::write(vodka.join("scripts/shared.luau"), content).unwrap();
+
+        let exts = detect_external_vise(&home, &[("VODKA".into(), vodka.clone())]);
+        install_store_mod(&home, "shared", "1.0.0", "shared.luau", content, &exts).unwrap();
+        assert!(vodka.join("scripts/shared.luau").is_file());
+
+        // Disabling or uninstalling in VIper MUST NOT delete the user's pre-existing file!
+        set_mod_enabled(&home, "shared", false, &exts).unwrap();
+        assert!(
+            vodka.join("scripts/shared.luau").is_file(),
+            "disabling in VIper must never delete a user-owned pre-existing file"
+        );
+        remove_mod(&home, "shared", &exts).unwrap();
+        assert!(
+            vodka.join("scripts/shared.luau").is_file(),
+            "removing in VIper must never delete a user-owned pre-existing file"
+        );
+    }
+
+    #[test]
+    fn sync_external_prunes_orphans_even_when_external_inactive() {
+        let t = Tmp::new("inactive-prune");
+        let home = t.0.join("viper");
+        let vodka = t.0.join("vodka");
+        std::fs::create_dir_all(&vodka).unwrap();
+        std::fs::write(vodka.join(PROXY_DLL), fake_vise_proxy()).unwrap();
+        std::fs::write(vodka.join(CORE_DLL), fake_pe64()).unwrap();
+        install_bundle_bytes(&root_dir(&home), &make_bundle_zip("0.5.0"), InstallMode::BuiltIn).unwrap();
+
+        let exts_on = detect_external_vise(&home, &[("VODKA".into(), vodka.clone())]);
+        install_store_mod(&home, "orphan-mod", "1.0.0", "orphan.luau", b"return 1\n", &exts_on).unwrap();
+        assert!(vodka.join("scripts/orphan.luau").is_file());
+
+        // User turns external VISE off (`xinput1_4.dll` -> `xinput1_4.dll.off`), then disables mod in VIper.
+        std::fs::rename(vodka.join(PROXY_DLL), vodka.join(PROXY_OFF)).unwrap();
+        let exts_off = detect_external_vise(&home, &[("VODKA".into(), vodka.clone())]);
+        assert!(!exts_off[0].active);
+
+        set_mod_enabled(&home, "orphan-mod", false, &exts_off).unwrap();
+        assert!(
+            !vodka.join("scripts/orphan.luau").exists(),
+            "previously mirrored file must be pruned even when external VISE is inactive"
+        );
+        assert!(
+            !vodka.join(SYNC_MANIFEST_FILE).exists(),
+            "empty sync manifest should be removed cleanly"
+        );
+    }
+
+    #[test]
+    fn sync_external_skips_flat_mirror_when_external_package_claims_it() {
+        let t = Tmp::new("pkg-claim");
+        let home = t.0.join("viper");
+        let vodka = t.0.join("vodka");
+        std::fs::create_dir_all(vodka.join("packages/my_pkg")).unwrap();
+        std::fs::write(vodka.join(PROXY_DLL), fake_vise_proxy()).unwrap();
+        std::fs::write(vodka.join(CORE_DLL), fake_pe64()).unwrap();
+        std::fs::write(
+            vodka.join("packages/my_pkg/vise.mod.json"),
+            serde_json::json!({
+                "schema": "vise.mod.v1",
+                "id": "my_pkg",
+                "entry": "scripts/main.luau",
+                "plugins": ["plugins/my_pkg.asi"]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        install_bundle_bytes(&root_dir(&home), &make_bundle_zip("0.5.0"), InstallMode::BuiltIn).unwrap();
+
+        let exts = detect_external_vise(&home, &[("VODKA".into(), vodka.clone())]);
+        install_store_mod(&home, "my-pkg-asi", "1.0.0", "my_pkg.asi", &fake_pe64(), &exts).unwrap();
+        install_store_mod(&home, "my-pkg-luau", "1.0.0", "my_pkg.luau", b"return 1\n", &exts).unwrap();
+        assert!(
+            !vodka.join("plugins/my_pkg.asi").exists(),
+            "must not mirror flat .asi already provided by active external package"
+        );
+        assert!(
+            !vodka.join("scripts/my_pkg.luau").exists(),
+            "must not mirror flat .luau already provided by active external package"
+        );
+    }
+
+    #[test]
+    fn plan_zip_mod_blocks_executables_in_mods_dir() {
+        for bad in ["mods/evil.asi", "mods/sub/sneaky.dll"] {
+            let mut cursor = Cursor::new(Vec::new());
+            {
+                let mut z = ZipWriter::new(&mut cursor);
+                let opts = SimpleFileOptions::default();
+                z.start_file(bad, opts).unwrap();
+                z.write_all(&fake_pe64()).unwrap();
+                z.finish().unwrap();
+            }
+            let err = plan_zip_mod(&cursor.into_inner()).expect_err("mods/*.asi and mods/*.dll must be rejected");
+            assert!(err.contains("mods/"), "unexpected error: {err}");
+        }
+    }
+
+    #[test]
+    fn builtin_vise_enabled_setting_gates_boot_marker_and_status() {
+        let t = Tmp::new("enabled-toggle");
+        let home = &t.0;
+        install_bundle_bytes(&root_dir(home), &make_bundle_zip("0.5.0"), InstallMode::BuiltIn).unwrap();
+        install_store_mod(home, "m1", "1.0.0", "m1.luau", b"return 1\n", &[]).unwrap();
+        assert!(should_boot_builtin(home));
+        assert!(root_dir(home).join(BOOT_MARKER_FILE).is_file());
+
+        let mut s = Settings::load(home);
+        assert!(s.enabled);
+        s.enabled = false;
+        s.always_load = true;
+        s.save(home).unwrap();
+        assert!(!should_boot_builtin(home), "enabled=false must suppress boot even with always_load=true and enabled mods");
+        assert!(!root_dir(home).join(BOOT_MARKER_FILE).exists());
+        let st = status(home, &[], None, false);
+        assert!(!st.enabled);
+        assert!(!st.will_boot);
+
+        s.enabled = true;
+        s.save(home).unwrap();
+        assert!(should_boot_builtin(home));
+        assert!(root_dir(home).join(BOOT_MARKER_FILE).is_file());
     }
 }

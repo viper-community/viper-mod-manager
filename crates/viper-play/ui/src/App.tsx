@@ -244,6 +244,7 @@ export interface ViseStatus {
   latestVersion?: string | null;
   updateAvailable: boolean;
   dir: string;
+  enabled?: boolean;
   alwaysLoad: boolean;
   autoUpdate: boolean;
   /** The version VISE is held at while auto-update is off. */
@@ -3083,6 +3084,10 @@ export default function App() {
 
   const handleViseUpdate = () => {
     if (isNative) send({ type: "vise_update" });
+  };
+  const handleViseEnabled = (enabled: boolean) => {
+    if (isNative) send({ type: "vise_set_enabled", enabled });
+    else setState((s) => (s.vise ? { ...s, vise: { ...s.vise, enabled, willBoot: enabled && s.vise.willBoot } } : s));
   };
   const handleViseAlwaysLoad = (enabled: boolean) => {
     if (isNative) send({ type: "vise_set_always_load", enabled });
@@ -6430,6 +6435,31 @@ export default function App() {
                     <p className="view-sub">{t("app.installed.vise.about")}</p>
                     <label className="mod-versions-row">
                       <span>
+                        Built-in VISE runtime
+                        <small>
+                          {" · "}
+                          {state.vise?.enabled === false
+                            ? "Disabled"
+                            : state.vise?.externalDetected
+                              ? "Yielded to external VISE"
+                              : state.vise?.willBoot
+                                ? t("app.installed.vise.willBoot")
+                                : t("app.installed.vise.idle")}
+                        </small>
+                      </span>
+                      <span className="mini-toggle">
+                        <input
+                          type="checkbox"
+                          checked={state.vise?.enabled ?? true}
+                          onChange={(e) => handleViseEnabled(e.target.checked)}
+                        />
+                        <span className="toggle-track">
+                          <span className="toggle-thumb" />
+                        </span>
+                      </span>
+                    </label>
+                    <label className="mod-versions-row" style={{ opacity: state.vise?.enabled === false ? 0.5 : 1 }}>
+                      <span>
                         {t("app.installed.vise.alwaysLoad")}
                         <small>
                           {" · "}
@@ -6439,6 +6469,7 @@ export default function App() {
                       <span className="mini-toggle">
                         <input
                           type="checkbox"
+                          disabled={state.vise?.enabled === false}
                           checked={Boolean(state.vise?.alwaysLoad)}
                           onChange={(e) => handleViseAlwaysLoad(e.target.checked)}
                         />
