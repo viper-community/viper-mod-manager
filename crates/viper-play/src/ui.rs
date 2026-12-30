@@ -885,7 +885,7 @@ fn vise_runtime_entry(game_dir: &Path) -> Option<UiInstalledMod> {
         display_name: "VISE (VI Script Extender)".into(),
         file: viper_patch::vise::CORE_DLL.into(),
         size: std::fs::metadata(viper_patch::vise::root_dir(game_dir).join(viper_patch::vise::CORE_DLL)).map_or(0, |m| m.len()),
-        enabled: true,
+        enabled: viper_patch::vise::Settings::load(game_dir).enabled,
         store_id: None,
         store_version: Some(installed.clone()),
         latest_version: latest.clone(),
@@ -1206,6 +1206,7 @@ enum IpcAction {
         framework: String,
     },
     ViseUpdate,
+    ViseSetEnabled { enabled: bool },
     ViseSetAlwaysLoad { enabled: bool },
     ViseToggleBundled { file: String, enabled: bool },
     ViseOpenFolder,
@@ -1534,7 +1535,7 @@ impl Shared {
         self.overlay_hotkey = old.overlay_hotkey;
         self.show_overlay_badge = old.show_overlay_badge;
         self.reserved_keys = viper_patch::update::reserved_keys_in(&mods_base());
-        refresh_vise_in_state(self);
+        refresh_vise_status_only(self);
         // Play may have seeded a built-in since the catalog was read: work out what is installed now.
         if let Some(dir) = Some(mods_base()) {
             mark_installed(&dir, &mut self.store_mods);
@@ -2985,6 +2986,22 @@ fn external_vise_from_state(s: &Shared, home: &Path) -> Vec<viper_patch::vise::E
     viper_patch::vise::detect_external_vise(home, &cands)
 }
 
+/// Refreshes VISE UI status and `.viper-boot` without rewriting external VISE files.
+/// Safe to call from the 3-second `Msg::YourRuntimes` heartbeat without causing disk churn.
+fn refresh_vise_status_only(s: &mut Shared) {
+    let home = mods_base();
+    let exts = external_vise_from_state(s, &home);
+    viper_patch::vise::refresh_boot_marker(&home);
+    let running_external = s
+        .running
+        .as_ref()
+        .is_some_and(|r| r.live && r.vise_state.as_deref() == Some("external"));
+    s.vise = viper_patch::vise::status(&home, &exts, s.vise_latest_version.clone(), running_external);
+}
+
+/// Mirrors VIper-managed VISE mods into detected external VISE installations and refreshes
+/// `.viper-boot` + UI status. Call ONLY on startup (once) or explicit VISE mutations — NEVER
+/// from periodic heartbeat timers.
 fn refresh_vise_in_state(s: &mut Shared) {
     let home = mods_base();
     let exts = external_vise_from_state(s, &home);
@@ -3845,22 +3862,23 @@ fn overlay_place(hwnd: HWND, host: &mut OverlayHostState, r: RECT) {
         || r.top != host.last_rect.top
         || r.right != host.last_rect.right
         || r.bottom != host.last_rect.bottom;
+    if !changed {
+        return;
+    }
     host.last_rect = r;
     let w = (r.right - r.left).max(320);
     let h = (r.bottom - r.top).max(240);
     unsafe {
         SetWindowPos(hwnd, HWND_TOPMOST, r.left, r.top, w, h, SWP_NOACTIVATE);
     }
-    if changed {
-        overlay_place_backdrop(hwnd, host);
-        let wv = WEBVIEW.with(|slot| slot.borrow_mut().take());
-        if let Some(wv) = wv {
-            let _ = wv.set_bounds(WryRect {
-                position: PhysicalPosition::new(0, 0).into(),
-                size: PhysicalSize::new(w as u32, h as u32).into(),
-            });
-            WEBVIEW.with(|slot| *slot.borrow_mut() = Some(wv));
-        }
+    overlay_place_backdrop(hwnd, host);
+    let wv = WEBVIEW.with(|slot| slot.borrow_mut().take());
+    if let Some(wv) = wv {
+        let _ = wv.set_bounds(WryRect {
+            position: PhysicalPosition::new(0, 0).into(),
+            size: PhysicalSize::new(w as u32, h as u32).into(),
+        });
+        WEBVIEW.with(|slot| *slot.borrow_mut() = Some(wv));
     }
 }
 
@@ -3884,6 +3902,7 @@ fn overlay_set_open(hwnd: HWND, want_open: bool) {
                 host.game_hwnd = crate::overlay::win::find_game_window(host.game_pid);
             }
             let r = overlay_target_rect(host);
+            host.last_rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
             overlay_place(hwnd, host, r);
             host.esc_was_down = true;
             overlay_log(
@@ -6776,6 +6795,28 @@ fn handle_ipc(hwnd: HWND, body: &str) {
         IpcAction::ViseUpdate => {
             spawn_vise_sync(hwnd, true);
         }
+        IpcAction::ViseSetEnabled { enabled } => {
+            {
+                let mut s = state();
+                let dir = mods_base();
+                let mut settings = viper_patch::vise::Settings::load(&dir);
+                settings.enabled = enabled;
+                match settings.save(&dir) {
+                    Ok(()) => mark_pending_change(
+                        &mut s,
+                        if enabled {
+                            "Enabled built-in VISE"
+                        } else {
+                            "Disabled built-in VISE"
+                        },
+                    ),
+                    Err(e) => s.toast = Some(e),
+                }
+                refresh_vise_status_only(&mut s);
+                s.installed_mods = scan_installed_mods(&dir, &s.store_mods);
+            }
+            redraw_state();
+        }
         IpcAction::ViseSetAlwaysLoad { enabled } => {
             {
                 let mut s = state();
@@ -6793,7 +6834,7 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                     ),
                     Err(e) => s.toast = Some(e),
                 }
-                refresh_vise_in_state(&mut s);
+                refresh_vise_status_only(&mut s);
             }
             redraw_state();
         }
@@ -6812,7 +6853,7 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                     ),
                     Err(e) => s.toast = Some(e),
                 }
-                refresh_vise_in_state(&mut s);
+                refresh_vise_status_only(&mut s);
             }
             redraw_state();
         }
@@ -7227,7 +7268,7 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                     }
                     s.running = running;
                     s.saves_import = saves_import;
-                    refresh_vise_in_state(&mut s);
+                    refresh_vise_status_only(&mut s);
                 }
                 Msg::SavesScanned { active_path, sources } => {
                     s.active_saves_path = active_path;
