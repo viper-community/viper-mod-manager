@@ -1456,7 +1456,11 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
             .and_then(|p| p.parent())
             .filter(|d| !d.as_os_str().is_empty())
             .map(|rt_dir| {
-                let larp_root = rt_dir.parent().unwrap_or(rt_dir);
+                let larp_root = if rt_dir.file_name().is_some_and(|n| n.eq_ignore_ascii_case("bin")) {
+                    rt_dir.parent().unwrap_or(rt_dir)
+                } else {
+                    rt_dir
+                };
                 read_larp_options_ini(&larp_root.join("options.ini"))
             })
             .unwrap_or_default()
@@ -1483,7 +1487,7 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
             }
             let is_custom = matches!(chosen_runtime, ChosenRuntime::Custom { .. });
             if !(is_custom && is_shell_or_script_wrapper(rt)) {
-                let known = std::fs::read(rt).ok().and_then(|b| viper_patch::loader::classify(&b)).is_some();
+                let known = viper_patch::loader::classify_path(rt).is_some();
                 if !known {
                     let name = viper_patch::loader::display_name(&rt.to_string_lossy());
                     let text = tr!("native.loader.noRoute", runtime = name);
@@ -1629,8 +1633,7 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
                 },
                 _ => runtime_exe_path
                     .as_deref()
-                    .and_then(|p| std::fs::read(p).ok())
-                    .and_then(|b| viper_patch::loader::classify(&b))
+                    .and_then(viper_patch::loader::classify_path)
                     .map_or(CustomStart::Append, |k| match k {
                         viper_patch::loader::Kind::Larp
                         | viper_patch::loader::Kind::Clancy
@@ -1846,6 +1849,16 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
                 }
             }
             if is_larp {
+                let xess_dir = rt_dir.join("xess");
+                let streamline_dir = rt_dir.join("streamline");
+                for (env_key, candidate) in [
+                    ("LARP_XESS_PATH", &xess_dir),
+                    ("LARP_STREAMLINE_DIR", &streamline_dir),
+                ] {
+                    if std::env::var_os(env_key).is_none() && candidate.is_dir() {
+                        cmd.env(env_key, candidate);
+                    }
+                }
                 if std::env::var_os("LARP_SDL_PATH").is_none() && rt_dir.join("SDL3.dll").is_file() {
                     cmd.env("LARP_SDL_PATH", rt_dir);
                 }
@@ -1860,8 +1873,12 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
                         cmd.env("LARP_FRAME_RATE", fps);
                     }
                 }
-                // LARP's bin/launch.ps1 puts cache/ and data/ under the parent of bin/.
-                let larp_root = rt_dir.parent().unwrap_or(rt_dir);
+                // LARP's bin/launch.ps1 and LMB put cache/ and data/ under the parent of bin/.
+                let larp_root = if rt_dir.file_name().is_some_and(|n| n.eq_ignore_ascii_case("bin")) {
+                    rt_dir.parent().unwrap_or(rt_dir)
+                } else {
+                    rt_dir
+                };
                 if std::env::var_os("LARP_CACHE_DIR").is_none() {
                     let dir = larp_root.join("cache");
                     let _ = std::fs::create_dir_all(&dir);

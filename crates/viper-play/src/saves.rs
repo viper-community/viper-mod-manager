@@ -85,10 +85,16 @@ fn runtime_entry_exe(entry: &RuntimeEntry) -> Option<PathBuf> {
     }
 }
 
-/// Matches `main.rs`: LARP's `bin/launch.ps1` stores `data/` under the parent of `bin/`.
+/// Matches `main.rs`: LARP's `bin/launch.ps1` and LMB store `data/` under the parent of `bin/`.
+/// For a root-level executable (e.g. `larp-launcher.exe`), keep its own folder instead of climbing
+/// to the drive root.
 fn larp_root_from_exe(exe: &Path) -> PathBuf {
     let rt_dir = exe.parent().unwrap_or(exe);
-    rt_dir.parent().unwrap_or(rt_dir).to_path_buf()
+    if rt_dir.file_name().is_some_and(|n| n.eq_ignore_ascii_case("bin")) {
+        rt_dir.parent().unwrap_or(rt_dir).to_path_buf()
+    } else {
+        rt_dir.to_path_buf()
+    }
 }
 
 fn is_larp_exe(exe: &Path) -> bool {
@@ -1707,6 +1713,14 @@ mod tests {
             active_saves_dir_in(Some(&local), false, Some("managed:revictory"), &[], None, &prog),
             Some(local.join("revictory").join("data")),
             "ReVIctory's own folder, not VIctory's"
+        );
+        assert_eq!(
+            larp_root_from_exe(Path::new("/LarpMoreBetter-0.8.1/bin/larp_host.exe")),
+            PathBuf::from("/LarpMoreBetter-0.8.1")
+        );
+        assert_eq!(
+            larp_root_from_exe(Path::new("/LarpMoreBetter-0.8.1/larp-launcher.exe")),
+            PathBuf::from("/LarpMoreBetter-0.8.1")
         );
 
         let _ = std::fs::remove_dir_all(&root);

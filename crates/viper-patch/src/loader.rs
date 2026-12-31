@@ -366,6 +366,124 @@ pub fn classify(bytes: &[u8]) -> Option<Kind> {
     }
 }
 
+/// Companion host executables sitting beside a LARP-family app wrapper in the same folder:
+/// LarpMoreBetter (`LMB`) ships `bin\larp.exe` alongside `bin\larp_host.exe` (the child host
+/// process that actually maps the game and loads mods) and `bin\larp-znver5.exe`.
+pub fn companion_host_exes(exe: &Path) -> Vec<PathBuf> {
+    let Some(name) = exe.file_name().and_then(|n| n.to_str()) else {
+        return Vec::new();
+    };
+    let lower = name.to_ascii_lowercase();
+    if !lower.contains("larp") || !lower.ends_with(".exe") {
+        return Vec::new();
+    }
+    let Some(dir) = exe.parent() else {
+        return Vec::new();
+    };
+    ["larp_host.exe", "larp-znver5.exe"]
+        .into_iter()
+        .map(|cand| dir.join(cand))
+        .filter(|p| {
+            p.is_file()
+                && !p
+                    .file_name()
+                    .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(&lower))
+        })
+        .collect()
+}
+
+/// Classifies a runtime executable on disk, resolving launcher wrappers (`larp-launcher.exe`,
+/// `vodka-launcher.exe`, `Clancy Launcher.exe`, `AmerLauncher.exe`) and LMB-style app->host pairs
+/// (`bin\larp.exe` alongside `bin\larp_host.exe` / `bin\larp-znver5.exe`).
+///
+/// Checking companion host binaries before falling back to [`Kind::Proxy`] ensures a thin
+/// `bin\larp.exe` wrapper that happens to import `xinput1_4.dll` is classified as [`Kind::Larp`]
+/// rather than a proxy runtime.
+pub fn classify_path(exe: &Path) -> Option<Kind> {
+    if let Some(wrapped) = runtime_beside_launcher(exe) {
+        if wrapped != exe {
+            if let Some(k) = classify_path(&wrapped) {
+                return Some(k);
+            }
+        }
+    }
+    let own = std::fs::read(exe).ok().and_then(|b| classify(&b));
+    if matches!(
+        own,
+        Some(Kind::Vodka | Kind::Clancy | Kind::Darner | Kind::Larp | Kind::Victory)
+    ) {
+        return own;
+    }
+    for host in companion_host_exes(exe) {
+        if let Some(k) = std::fs::read(&host).ok().and_then(|b| classify(&b)) {
+            if k != Kind::Proxy {
+                return Some(k);
+            }
+        }
+    }
+    own
+}
+
+/// True when `exe` belongs to a LarpMoreBetter (`LMB`) or package-local `bin\mods\` layout:
+/// - `bin\larp_host.exe` or `bin\larp-znver5.exe` (or sits beside one),
+/// - `bin\larp.exe` under a package root containing `larp-launcher.exe`,
+/// - path contains `larpmorebetter`, or
+/// - its directory already has a sibling `mods\` folder.
+pub fn is_lmb_layout(exe: &Path) -> bool {
+    let lower_path = exe.to_string_lossy().to_ascii_lowercase();
+    if lower_path.contains("larpmorebetter") {
+        return true;
+    }
+    if let Some(name) = exe.file_name().and_then(|n| n.to_str()) {
+        let lower_name = name.to_ascii_lowercase();
+        if lower_name == "larp_host.exe" || lower_name.starts_with("larp-znver") {
+            return true;
+        }
+    }
+    if let Some(dir) = exe.parent() {
+        if dir.join("larp_host.exe").is_file()
+            || dir.join("larp-znver5.exe").is_file()
+            || dir.join("mods").is_dir()
+        {
+            return true;
+        }
+        if dir.file_name().is_some_and(|n| n.eq_ignore_ascii_case("bin")) {
+            if let Some(root) = dir.parent() {
+                if root.join("larp-launcher.exe").is_file() {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+/// Deduplicated package-local `mods` folders (`<lmb_root>\bin\mods`) for detected LMB / local-mods
+/// LARP installations.
+fn lmb_mods_dirs(classified: &[(PathBuf, Option<Kind>)]) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    for (exe, kind) in classified {
+        if *kind != Some(Kind::Larp) || !is_lmb_layout(exe) {
+            continue;
+        }
+        let Some(dir) = exe.parent().filter(|d| !d.as_os_str().is_empty()) else {
+            continue;
+        };
+        let mods = dir.join("mods");
+        let key = mods
+            .to_string_lossy()
+            .trim_end_matches(['\\', '/'])
+            .replace('/', "\\")
+            .to_ascii_lowercase();
+        if !seen.contains(&key) {
+            seen.push(key);
+            out.push(mods);
+        }
+    }
+    out
+}
+
 /// Whether the runtime executable `bytes` imports `dll_name` (case-insensitive).
 pub fn runtime_imports_dll(bytes: &[u8], dll_name: &str) -> bool {
     crate::pe::Pe::parse(bytes)
@@ -644,7 +762,10 @@ pub fn kind_of(s: &StatusFile) -> Option<Kind> {
         Some(Kind::Victory)
     } else if via.contains("\\darner\\mods\\") {
         Some(Kind::Darner)
-    } else if via.contains("\\larp\\mods\\") || via.contains("\\bin\\mods\\") {
+    } else if via.contains("\\larp\\mods\\")
+        || via.contains("\\bin\\mods\\")
+        || (via.ends_with(&format!("\\mods\\{STUB_FILE}")) && s.runtime_exe.to_ascii_lowercase().contains("larp"))
+    {
         Some(Kind::Larp)
     } else {
         None
@@ -662,6 +783,9 @@ pub fn display_name(exe: &str) -> String {
         ("clancy", "Clancy"),
         ("foxhound", "FoxHound"),
         ("ocean", "Ocean Drive"),
+        ("larpmorebetter", "LarpMoreBetter"),
+        ("larp_host", "LarpMoreBetter"),
+        ("larp-znver", "LarpMoreBetter"),
         ("larp-amd", "LARP (AMD)"),
         ("larp", "LARP"),
         ("darner", "Darner"),
@@ -989,7 +1113,7 @@ pub fn save_sources(program_dir: &Path, home: &Path, folders: &Folders) -> Vec<(
             c.push((name.clone(), dir.join(sub)));
         }
         if dir.join("launch.ps1").is_file()
-            || (name == "Clancy" && dir.file_name().is_some_and(|n| n.eq_ignore_ascii_case("bin")))
+            || dir.file_name().is_some_and(|n| n.eq_ignore_ascii_case("bin"))
         {
             c.push((name.clone(), dir.parent().unwrap_or(dir).join("data")));
         }
@@ -1083,9 +1207,12 @@ pub fn known_exes_with(
     );
     out.extend(vodka_installs());
     // A launcher picked in place of its runtime: VODKA's `vodka-launcher.exe` runs `vodka.exe`
-    // beside it, which is what loads the title (and mods).
+    // beside it, LMB's `larp-launcher.exe` runs `bin\larp.exe` / `bin\larp_host.exe`, and
+    // `bin\larp.exe` spawns sibling `bin\larp_host.exe` / `bin\larp-znver5.exe`.
     let runtimes: Vec<PathBuf> = out.iter().filter_map(|p| runtime_beside_launcher(p)).collect();
     out.extend(runtimes);
+    let hosts: Vec<PathBuf> = out.iter().flat_map(|p| companion_host_exes(p)).collect();
+    out.extend(hosts);
     let mut seen = Vec::new();
     out.retain(|p| {
         let key = p.to_string_lossy().to_ascii_lowercase();
@@ -1099,9 +1226,10 @@ pub fn known_exes_with(
 /// The runtime a launcher program starts:
 /// - `vodka.exe` beside `vodka-launcher.exe`
 /// - `bin/clancy.exe` (or sibling `clancy.exe`) beside `Clancy Launcher.exe`
-/// - `bin/larp.exe` (or sibling `larp.exe` / other wrapped runner) beside `AmerLauncher.exe`,
-///   `AmericasLauncher.exe`, or any other `*launcher*.exe` wrapper that sits next to a classified
-///   runtime executable.
+/// - `bin/larp.exe`, `bin/larp_host.exe`, or `bin/larp-znver5.exe` beside `larp-launcher.exe` (LMB)
+/// - `bin/larp.exe` (or sibling `larp.exe` / `larp_host.exe` / other wrapped runner) beside
+///   `AmerLauncher.exe`, `AmericasLauncher.exe`, or any other `*launcher*.exe` wrapper that sits
+///   next to a classified runtime executable.
 pub fn runtime_beside_launcher(exe: &Path) -> Option<PathBuf> {
     let name = exe.file_name()?.to_string_lossy().to_ascii_lowercase();
     let dir = exe.parent()?;
@@ -1112,9 +1240,22 @@ pub fn runtime_beside_launcher(exe: &Path) -> Option<PathBuf> {
         "clancy launcher.exe" | "clancy-launcher.exe" => [dir.join("bin").join("clancy.exe"), dir.join("clancy.exe")]
             .into_iter()
             .find(|p| p.is_file()),
+        "larp-launcher.exe" | "larplauncher.exe" => [
+            dir.join("bin").join("larp.exe"),
+            dir.join("bin").join("larp_host.exe"),
+            dir.join("bin").join("larp-znver5.exe"),
+            dir.join("larp.exe"),
+            dir.join("larp_host.exe"),
+            dir.join("larp-znver5.exe"),
+        ]
+        .into_iter()
+        .find(|p| p.is_file()),
         "amerlauncher.exe" | "americaslauncher.exe" => [
             dir.join("bin").join("larp.exe"),
+            dir.join("bin").join("larp_host.exe"),
+            dir.join("bin").join("larp-znver5.exe"),
             dir.join("larp.exe"),
+            dir.join("larp_host.exe"),
             dir.join("bin").join("clancy.exe"),
             dir.join("vodka.exe"),
             dir.join("bin").join("vodka.exe"),
@@ -1127,7 +1268,11 @@ pub fn runtime_beside_launcher(exe: &Path) -> Option<PathBuf> {
         .find(|p| p.is_file()),
         _ if name.ends_with(".exe") && name.contains("launcher") => [
             dir.join("bin").join("larp.exe"),
+            dir.join("bin").join("larp_host.exe"),
+            dir.join("bin").join("larp-znver5.exe"),
             dir.join("larp.exe"),
+            dir.join("larp_host.exe"),
+            dir.join("larp-znver5.exe"),
             dir.join("bin").join("clancy.exe"),
             dir.join("clancy.exe"),
             dir.join("vodka.exe"),
@@ -1138,7 +1283,7 @@ pub fn runtime_beside_launcher(exe: &Path) -> Option<PathBuf> {
             dir.join("victory.exe"),
         ]
         .into_iter()
-        .find(|p| p.is_file() && std::fs::read(p).ok().and_then(|b| classify(&b)).is_some()),
+        .find(|p| p.is_file() && classify_path(p).is_some()),
         _ => None,
     }
 }
@@ -1223,7 +1368,7 @@ pub fn plan_with(
     let share = crate::update::share_saves(program_dir);
     let classified: Vec<(PathBuf, Option<Kind>)> = exes
         .iter()
-        .map(|p| (p.clone(), std::fs::read(p).ok().and_then(|b| classify(&b))))
+        .map(|p| (p.clone(), classify_path(p)))
         .collect();
     let mut out = Vec::new();
     for (kind, name, folder) in [
@@ -1469,6 +1614,14 @@ fn install_files_with(
     lines.extend(set_data_vars(home, crate::update::share_saves(program_dir), user_env, &mut settings));
     settings.save(home)?;
     let views = plan_with(program_dir, home, folders, extra_exes);
+    let lmb_dirs = {
+        let exes = known_exes_with(program_dir, home, &settings, extra_exes);
+        let classified: Vec<(PathBuf, Option<Kind>)> = exes
+            .iter()
+            .map(|p| (p.clone(), classify_path(p)))
+            .collect();
+        lmb_mods_dirs(&classified)
+    };
     for v in &views {
         let r: Result<Option<String>, String> = match (v.route, v.enabled) {
             (Route::ModsFolder | Route::DarnerMods, true) if v.found => {
@@ -1489,6 +1642,21 @@ fn install_files_with(
             Ok(Some(l)) => lines.push(l),
             Ok(None) => {}
             Err(e) => lines.push(format!("loader         {}: {e}", v.name)),
+        }
+        // LarpMoreBetter (`LMB`) loads native mods from `<lmb_root>\bin\mods` in addition to
+        // `%LOCALAPPDATA%\larp\mods`; keep `viper_asi.dll` synced there whenever LARP is enabled.
+        if v.kind == Kind::Larp {
+            for mods_dir in &lmb_dirs {
+                if v.enabled {
+                    match install_stub(mods_dir, stub) {
+                        Ok(true) => lines.push(format!("loader         {} -> {}", STUB_FILE, mods_dir.display())),
+                        Ok(false) => {}
+                        Err(e) => lines.push(format!("loader         LarpMoreBetter ({}): {e}", mods_dir.display())),
+                    }
+                } else if remove_stub(mods_dir) {
+                    lines.push(format!("loader         LarpMoreBetter ({}) off: stub removed", mods_dir.display()));
+                }
+            }
         }
         // Darner on the proxy keeps its stub too: whichever loads first starts VIper, once.
         if v.kind == Kind::Darner && v.route == Route::Proxy && v.enabled {
@@ -1538,11 +1706,14 @@ pub fn set_enabled(program_dir: &Path, id: &str, enabled: bool) -> Result<Vec<St
 /// Adds a runtime executable the player picked ("Find my <runtime> folder") after checking it is
 /// one VIper can get into, then runs the install pass. Returns what it is.
 pub fn add_exe(program_dir: &Path, exe: &Path) -> Result<Kind, String> {
-    let bytes = std::fs::read(exe).map_err(|e| crate::fetch::format_io_error("cannot read", exe, &e))?;
-    let kind = classify(&bytes).ok_or_else(|| format!("{} is not a runtime VIper can load into", exe.display()))?;
+    if !exe.is_file() {
+        let _ = std::fs::read(exe).map_err(|e| crate::fetch::format_io_error("cannot read", exe, &e))?;
+    }
+    let target = runtime_beside_launcher(exe).unwrap_or_else(|| exe.to_path_buf());
+    let kind = classify_path(&target).ok_or_else(|| format!("{} is not a runtime VIper can load into", exe.display()))?;
     let home = home().ok_or("no %LOCALAPPDATA%")?;
     let mut s = Settings::load(&home);
-    let p = exe.display().to_string();
+    let p = target.display().to_string();
     if !s.exes.iter().any(|e| e.eq_ignore_ascii_case(&p)) {
         s.exes.push(p);
     }
@@ -2154,7 +2325,112 @@ mod tests {
         assert_eq!(display_name("C:\\VIper\\viper-revictory.exe"), "ReVIctory");
         assert_eq!(display_name("D:\\Games\\Clancy-larp\\bin\\clancy.exe"), "Clancy");
         assert_eq!(display_name("D:\\Games\\runtimes\\larp-amd\\bin\\larp.exe"), "LARP (AMD)");
+        assert_eq!(display_name("F:\\LarpMoreBetter-0.8.1\\bin\\larp.exe"), "LarpMoreBetter");
+        assert_eq!(display_name("F:\\Games\\custom\\bin\\larp_host.exe"), "LarpMoreBetter");
+        assert_eq!(display_name("F:\\Games\\custom\\bin\\larp-znver5.exe"), "LarpMoreBetter");
         assert_eq!(display_name("D:\\x\\Foxhound\\victory.exe"), "FoxHound");
         assert_eq!(display_name("D:\\x\\other.exe"), "other.exe");
+    }
+
+    #[test]
+    fn lmb_layout_unwraps_classifies_and_syncs_bin_mods_stub() {
+        let d = tmp("lmb");
+        let (home, local, prog) = (d.join("VIper"), d.join("local"), d.join("prog"));
+        let lmb = d.join("LarpMoreBetter-0.8.1");
+        let lmb_bin = lmb.join("bin");
+        for p in [local.clone(), prog.clone(), lmb_bin.join("mods"), lmb_bin.join("plugins")] {
+            std::fs::create_dir_all(p).unwrap();
+        }
+        // Notice: `%LOCALAPPDATA%\larp` does NOT exist yet (player only installed LMB).
+        let launcher_exe = lmb.join("larp-launcher.exe");
+        let app_exe = lmb_bin.join("larp.exe");
+        let host_exe = lmb_bin.join("larp_host.exe");
+        let znver5_exe = lmb_bin.join("larp-znver5.exe");
+        std::fs::write(&launcher_exe, b"MZ lmb launcher").unwrap();
+        // Thin app wrapper without `larp::mods` marker; the child host carries `larp::mods`.
+        std::fs::write(&app_exe, b"MZ thin lmb app dispatcher").unwrap();
+        std::fs::write(&host_exe, b"MZ.. larp::mods ..").unwrap();
+        std::fs::write(&znver5_exe, b"MZ.. larp::mods ..").unwrap();
+
+        assert_eq!(runtime_beside_launcher(&launcher_exe), Some(app_exe.clone()));
+        assert_eq!(companion_host_exes(&app_exe), vec![host_exe.clone(), znver5_exe.clone()]);
+        assert_eq!(classify_path(&launcher_exe), Some(Kind::Larp));
+        assert_eq!(classify_path(&app_exe), Some(Kind::Larp));
+        assert_eq!(classify_path(&host_exe), Some(Kind::Larp));
+        assert_eq!(classify_path(&znver5_exe), Some(Kind::Larp));
+        assert!(is_lmb_layout(&app_exe));
+        assert!(is_lmb_layout(&host_exe));
+
+        let env = FakeEnv::default();
+        let folders = folders_at(&local, &env);
+        install_files_with(
+            &prog,
+            &home,
+            &folders,
+            std::slice::from_ref(&launcher_exe),
+            b"core",
+            b"stub",
+            b"MZ viper_core_start\0",
+            true,
+            &env,
+        )
+        .unwrap();
+
+        // Both `%LOCALAPPDATA%\larp\mods\viper_asi.dll` and `<lmb>\bin\mods\viper_asi.dll` get the stub,
+        // and no proxy DLL is dropped beside `bin\larp.exe` / `bin\larp_host.exe`.
+        assert_eq!(std::fs::read(local.join("larp").join("mods").join(STUB_FILE)).unwrap(), b"stub");
+        assert_eq!(std::fs::read(lmb_bin.join("mods").join(STUB_FILE)).unwrap(), b"stub");
+        assert!(!lmb_bin.join(PROXY_FILE).exists());
+
+        let views = plan_with(&prog, &home, &folders, std::slice::from_ref(&launcher_exe));
+        let larp_view = views.iter().find(|v| v.kind == Kind::Larp).unwrap();
+        assert!(larp_view.found && larp_view.installed && larp_view.enabled);
+        assert!(views.iter().all(|v| v.kind != Kind::Proxy));
+
+        // Disabling LARP removes `viper_asi.dll` from both `%LOCALAPPDATA%\larp\mods` and `bin\mods`.
+        let mut s = Settings::load(&home);
+        s.runtime.entry(Kind::Larp.id().into()).or_default().enabled = false;
+        s.save(&home).unwrap();
+        install_files_with(
+            &prog,
+            &home,
+            &folders,
+            std::slice::from_ref(&launcher_exe),
+            b"core",
+            b"stub",
+            b"MZ viper_core_start\0",
+            true,
+            &env,
+        )
+        .unwrap();
+        assert!(!local.join("larp").join("mods").join(STUB_FILE).exists());
+        assert!(!lmb_bin.join("mods").join(STUB_FILE).exists());
+
+        // Fallback when `bin\larp.exe` is absent: `larp-launcher.exe` unwraps directly to `bin\larp_host.exe`.
+        std::fs::remove_file(&app_exe).unwrap();
+        assert_eq!(runtime_beside_launcher(&launcher_exe), Some(host_exe.clone()));
+
+        // StatusFile via `bin\mods` and root `mods` both map to `Kind::Larp`.
+        let st_bin = StatusFile {
+            runtime_exe: host_exe.display().to_string().replace('/', "\\"),
+            via: lmb_bin.join("mods").join(STUB_FILE).display().to_string().replace('/', "\\"),
+            ..Default::default()
+        };
+        assert_eq!(kind_of(&st_bin), Some(Kind::Larp));
+        let st_root = StatusFile {
+            runtime_exe: host_exe.display().to_string().replace('/', "\\"),
+            via: lmb.join("mods").join(STUB_FILE).display().to_string().replace('/', "\\"),
+            ..Default::default()
+        };
+        assert_eq!(kind_of(&st_root), Some(Kind::Larp));
+
+        // Stock LARP without `larp_host.exe`, `larp-launcher.exe`, or `bin\mods` is NOT treated as LMB.
+        let stock_bin = prog.join("runtimes").join("larp").join("Larp").join("bin");
+        std::fs::create_dir_all(&stock_bin).unwrap();
+        let stock_larp = stock_bin.join("larp.exe");
+        std::fs::write(&stock_larp, b"MZ.. larp::mods ..").unwrap();
+        assert!(!is_lmb_layout(&stock_larp));
+
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }
