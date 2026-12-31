@@ -2323,7 +2323,7 @@ dependencies = [
 
 [[package]]
 name = "viper-patch"
-version = "0.3.17"
+version = "0.3.18"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",
@@ -2339,7 +2339,7 @@ dependencies = [
 
 [[package]]
 name = "viper-play"
-version = "0.3.17"
+version = "0.3.18"
 dependencies = [
  "blake3",
  "raw-window-handle",
@@ -2357,7 +2357,7 @@ dependencies = [
 
 [[package]]
 name = "viper-release"
-version = "0.3.17"
+version = "0.3.18"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",

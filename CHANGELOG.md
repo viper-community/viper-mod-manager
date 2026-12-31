@@ -6,6 +6,14 @@ Each release starts with a `> ` summary of at most 3 sentences: it is what the l
 update card shows (the publish script refuses a release without one). The bullets below
 it are the full details, shown under "Full changelog".
 
+## v0.3.18 - 2026-12-31
+> Adds in-launcher 1–5★ Star Ratings, ♥ Likes, Community Comments, and gentle Nexus-style rating reminders for installed mods, plus install-time mod file overlap warnings with precedence selection.
+
+- **In-launcher Ratings, Likes & Comments (#6)**: rate mods 1–5★, toggle ♥ Likes (with like-to-download %), read and post community comments (with verified `Creator` badges, version pills, and own-comment delete) right inside each mod's detail modal — including quick inline Sign In / Sign Up for `viper-mods.com` and live `★ avg (count)` / `♥ likes` pills on Marketplace cards.
+- **Gentle "Rate Installed Mods" reminders (#6)**: after playing with an installed mod (or 1+ hour after install), a non-intrusive card on the Mods tab lets you drop a 1-click 1–5★ rating, leave a comment, dismiss the mod, or turn rating reminders off globally in Settings.
+- **Install-time mod file overlap warning & precedence prompt (#1)**: detects colliding files across VIper DLL/asset packs and VISE (`.asi`/`.luau`/`.zip`) mods before writing to disk, letting you Keep Existing Mod, Install Non-Conflicting Files Only, or Use New Mod (Overwrite) with clean ownership transfer.
+- **Bundled VIper Framework v0.3.14**: continues shipping VIper Framework v0.3.14.
+
 ## v0.3.17 - 2026-12-31
 > Adds full LarpMoreBetter (LMB) runtime detection and `bin/mods` layout support, isolates `7952987A/settings.ini` per runtime while keeping game saves shared, and bundles VIper Framework v0.3.14.
 
