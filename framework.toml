@@ -2,8 +2,8 @@
 # The standalone framework lives at https://github.com/viper-community/viper.
 [framework]
 repo = "viper-community/viper"
-version = "0.3.13"
-tag = "v0.3.13"
+version = "0.3.14"
+tag = "v0.3.14"
 abi = 2
 ipc_version = 1
 status_version = 1

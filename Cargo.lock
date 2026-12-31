@@ -2310,20 +2310,20 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "viper-layout"
-version = "0.3.13"
-source = "git+https://github.com/viper-community/viper?tag=v0.3.13#854dfe799be71ff1cf67f33083ad71965c6543c0"
+version = "0.3.14"
+source = "git+https://github.com/viper-community/viper?tag=v0.3.14#cf36a1601ceadf4585c8bd19fd8ccc87e2422b59"
 
 [[package]]
 name = "viper-loader"
-version = "0.3.13"
-source = "git+https://github.com/viper-community/viper?tag=v0.3.13#854dfe799be71ff1cf67f33083ad71965c6543c0"
+version = "0.3.14"
+source = "git+https://github.com/viper-community/viper?tag=v0.3.14#cf36a1601ceadf4585c8bd19fd8ccc87e2422b59"
 dependencies = [
  "viper-layout",
 ]
 
 [[package]]
 name = "viper-patch"
-version = "0.3.16"
+version = "0.3.17"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",
@@ -2339,7 +2339,7 @@ dependencies = [
 
 [[package]]
 name = "viper-play"
-version = "0.3.16"
+version = "0.3.17"
 dependencies = [
  "blake3",
  "raw-window-handle",
@@ -2357,7 +2357,7 @@ dependencies = [
 
 [[package]]
 name = "viper-release"
-version = "0.3.16"
+version = "0.3.17"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",
@@ -2371,8 +2371,8 @@ dependencies = [
 
 [[package]]
 name = "viper-rt"
-version = "0.3.13"
-source = "git+https://github.com/viper-community/viper?tag=v0.3.13#854dfe799be71ff1cf67f33083ad71965c6543c0"
+version = "0.3.14"
+source = "git+https://github.com/viper-community/viper?tag=v0.3.14#cf36a1601ceadf4585c8bd19fd8ccc87e2422b59"
 dependencies = [
  "libm",
  "viper-layout",

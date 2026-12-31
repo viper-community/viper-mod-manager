@@ -6,6 +6,13 @@ Each release starts with a `> ` summary of at most 3 sentences: it is what the l
 update card shows (the publish script refuses a release without one). The bullets below
 it are the full details, shown under "Full changelog".
 
+## v0.3.17 - 2026-12-31
+> Adds full LarpMoreBetter (LMB) runtime detection and `bin/mods` layout support, isolates `7952987A/settings.ini` per runtime while keeping game saves shared, and bundles VIper Framework v0.3.14.
+
+- **LarpMoreBetter (LMB) support (#2)**: unwraps `larp-launcher.exe`, recognizes `bin\larp.exe` + companion `bin\larp_host.exe` / `bin\larp-znver5.exe` hosts, syncs `viper_asi.dll` into `<lmb_root>\bin\mods`, and sets `LARP_XESS_PATH` / `LARP_STREAMLINE_DIR` automatically when present.
+- **Per-runtime `settings.ini` isolation (#3)**: gives every managed and custom runtime its own `settings.<runtime>.ini` snapshot under `7952987A\` while keeping `7952987A\saves\` shared across runtimes, with automatic crash recovery and first-run backup (`settings.pre-isolation.ini`).
+- **Bundled VIper Framework v0.3.14**: includes `viper-loader` LMB TLS-rewrite and bounded runtime-detour verification (#11), zero-exe background framework auto-updates, and `Vehicle::is_radio_on()` / `Vehicle::set_radio_on(bool)` (#10).
+
 ## v0.3.16 - 2026-12-31
 > Fixes external VISE `.asi`/`.luau` double-loading and 3-second reload loops, fixes the 1/8 FPS drop when using the in-game overlay alongside external VISE, adds a Built-in VISE runtime On/Off switch, and bundles VIper Framework v0.3.13.
 
