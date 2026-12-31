@@ -6,6 +6,14 @@ Each release starts with a `> ` summary of at most 3 sentences: it is what the l
 update card shows (the publish script refuses a release without one). The bullets below
 it are the full details, shown under "Full changelog".
 
+## v0.3.16 - 2026-12-31
+> Fixes external VISE `.asi`/`.luau` double-loading and 3-second reload loops, fixes the 1/8 FPS drop when using the in-game overlay alongside external VISE, adds a Built-in VISE runtime On/Off switch, and bundles VIper Framework v0.3.13.
+
+- **External VISE coexistence & reload-loop fix (#5)**: `sync_external()` is now SHA-256 idempotent (no longer rewrites unchanged files every 3 seconds), removed from the 3-second runtime heartbeat, never adopts pre-existing user files, skips flat duplicates already claimed by external VISE `packages/`, and blocks `.asi`/`.dll` inside `mods/`.
+- **Built-in VISE runtime switch**: new Settings toggle (`vise-settings.toml`) to explicitly enable or disable VIper's bundled VISE runtime.
+- **In-game overlay FPS fix**: `BadgeWindow::sync()` and `overlay_place()` now only call `SetWindowPos(..., HWND_TOPMOST, ...)` when position or visibility actually changes, eliminating 60 Hz DWM DirectFlip stalls alongside external VISE & Frame Gen.
+- **Bundled VIper Framework v0.3.13 (#14)**: includes full PEB module + on-disk external VISE detection, a post-boot late-load shutdown guard, and fingerprint-gated `apply_changes()`.
+
 ## v0.3.15 - 2026-12-21
 > You can now turn off the in-game top-right corner startup popup in Settings (or via `[overlay] show_startup_popup = false` in `viper.toml`). Turning it off keeps the overlay hotkey (`F10` / `Ctrl+R`) active so you can still open VIper in-game whenever you want.
 
