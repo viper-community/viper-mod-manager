@@ -225,15 +225,28 @@ pub fn url_component(s: &str) -> String {
         .collect()
 }
 
-/// One HTTPS request to viper-mods.com: the status and at most `max` bytes of body. The token and
-/// the JSON body go to curl through a config on stdin, so neither is ever on a command line.
-fn request(method: &str, url: &str, token: Option<&str>, json: Option<&Value>, max: u64) -> Result<(u16, Vec<u8>), String> {
+/// One HTTPS request to viper-mods.com: the status and at most `max` bytes of body. The token,
+/// optional extra headers, and JSON body go to curl through a config on stdin, so none are ever
+/// exposed on a command line.
+pub(crate) fn request_with_headers(
+    method: &str,
+    url: &str,
+    token: Option<&str>,
+    extra_headers: &[(&str, &str)],
+    json: Option<&Value>,
+    max: u64,
+) -> Result<(u16, Vec<u8>), String> {
     let mut config = String::new();
     if let Some(t) = token {
         if !is_token(t) {
             return Err(tr!("native.account.signInRequired"));
         }
         config.push_str(&format!("header = {}\n", config_quote(&format!("Authorization: Bearer {t}"))));
+    }
+    for (k, v) in extra_headers {
+        if !k.is_empty() && !v.is_empty() && !v.contains(['\r', '\n']) {
+            config.push_str(&format!("header = {}\n", config_quote(&format!("{k}: {v}"))));
+        }
     }
     if let Some(body) = json {
         config.push_str("header = \"Content-Type: application/json\"\n");
@@ -264,6 +277,10 @@ fn request(method: &str, url: &str, token: Option<&str>, json: Option<&Value>, m
     Ok(split_status(&out.stdout))
 }
 
+fn request(method: &str, url: &str, token: Option<&str>, json: Option<&Value>, max: u64) -> Result<(u16, Vec<u8>), String> {
+    request_with_headers(method, url, token, &[], json, max)
+}
+
 /// Splits curl's output (body, then `\n<status>` from `-w`) into the status and the body.
 fn split_status(out: &[u8]) -> (u16, Vec<u8>) {
     match out.iter().rposition(|&b| b == b'\n') {
@@ -285,7 +302,7 @@ fn server_message(body: &[u8]) -> Option<String> {
         .map(str::to_string)
 }
 
-fn json_reply(status: u16, body: &[u8]) -> Result<Value, String> {
+pub(crate) fn json_reply(status: u16, body: &[u8]) -> Result<Value, String> {
     if (200..300).contains(&status) {
         serde_json::from_slice(body).map_err(|_| tr!("native.devAccount.unexpectedReply", status = status))
     } else {

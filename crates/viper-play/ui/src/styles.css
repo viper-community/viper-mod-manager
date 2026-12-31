@@ -6436,3 +6436,429 @@ html.viper-overlay-mode #root {
   gap: 10px;
   padding: 14px 16px;
 }
+
+/* Marketplace card rating & likes pills */
+.mod-poster-feedback-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.mod-card-rating-pill,
+.mod-card-likes-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.mod-card-rating-pill {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+}
+
+.mod-card-likes-pill {
+  color: #fb7185;
+  background: rgba(251, 113, 133, 0.14);
+  border: 1px solid rgba(251, 113, 133, 0.32);
+}
+
+.nav-reminder-star {
+  margin-inline-start: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  white-space: nowrap;
+}
+
+/* In-modal Community Ratings, Likes & Comments */
+.mod-feedback-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mod-feedback-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mod-feedback-stars-wrap,
+.mod-feedback-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mod-star-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mod-star-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 3px;
+  font-size: 19px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.mod-star-btn:hover:not(:disabled) {
+  transform: scale(1.16);
+}
+
+.mod-star-btn.filled {
+  color: #fbbf24;
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.4);
+}
+
+.mod-star-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.mod-feedback-rating-summary {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.mod-feedback-clear-rating {
+  font-size: 11px;
+  padding: 0;
+  color: var(--text-dim);
+}
+
+.mod-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mod-like-btn:hover:not(:disabled) {
+  border-color: rgba(251, 113, 133, 0.55);
+  background: rgba(251, 113, 133, 0.12);
+}
+
+.mod-like-btn.liked {
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.6);
+  background: rgba(251, 113, 133, 0.18);
+}
+
+.mod-like-heart {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.mod-like-rate-pill,
+.mod-comments-count-pill {
+  font-size: 11px;
+  color: var(--text-dim);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.mod-feedback-signin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(34, 211, 238, 0.08);
+  border: 1px solid rgba(34, 211, 238, 0.24);
+  font-size: 12px;
+  color: var(--text-dim);
+  flex-wrap: wrap;
+}
+
+.feedback-inline-auth {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(12, 16, 28, 0.72);
+  border: 1px solid rgba(34, 211, 238, 0.34);
+}
+
+.feedback-inline-auth-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.feedback-auth-switch {
+  font-size: 11.5px;
+  color: var(--cyan);
+  padding: 0;
+}
+
+.feedback-inline-auth-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.feedback-inline-auth-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.feedback-inline-auth-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.mod-feedback-error {
+  margin: 0;
+  font-size: 12px;
+  color: #f87171;
+}
+
+.mod-comment-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mod-comment-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 11, 20, 0.68);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.mod-comment-input:focus {
+  outline: none;
+  border-color: var(--cyan);
+}
+
+.mod-comment-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mod-comment-char-count {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.mod-comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.mod-comments-empty {
+  margin: 2px 0;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.mod-comment-item {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mod-comment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mod-comment-author-wrap,
+.mod-comment-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mod-comment-author {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.mod-comment-creator-badge {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #1c1400;
+  background: #fbbf24;
+}
+
+.mod-comment-ver-pill {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mod-comment-time {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.mod-comment-delete {
+  font-size: 11px;
+  color: #f87171;
+  padding: 0;
+}
+
+.mod-comment-body {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Gentle Nexus-style Installed-Mod Rating Reminder Banner */
+.rating-reminder-banner {
+  margin: 0 0 14px;
+  padding: 12px 14px 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(34, 211, 238, 0.08));
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rating-reminder-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rating-reminder-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  flex: 1;
+}
+
+.rating-reminder-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rating-reminder-star-icon {
+  color: #fbbf24;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.rating-reminder-text {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.rating-reminder-count-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.32);
+}
+
+.rating-reminder-sub {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.rating-reminder-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reminder-star-picker .mod-star-btn {
+  font-size: 18px;
+}
+
+.rating-reminder-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.rating-reminder-disable {
+  font-size: 11px;
+  color: var(--text-dim);
+  padding: 0;
+}
+
+.rating-reminder-disable:hover {
+  color: var(--text);
+}
