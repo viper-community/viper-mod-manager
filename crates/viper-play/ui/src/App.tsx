@@ -14,6 +14,13 @@ import {
   type AccountState,
   type PurchasesState,
 } from "./Account";
+import {
+  ModFeedbackSection,
+  RatingReminderBanner,
+  formatRatingBadge,
+  type ModFeedbackData,
+  type RatingReminderItem,
+} from "./ModFeedback";
 import { KeyBindings, keyboardEventToChord, parseKeysSection } from "./KeyBindings";
 import { Profiles } from "./Profiles";
 import { Changelog } from "./Changelog";
@@ -106,6 +113,8 @@ export interface StoreModItem {
   releasedAt?: string | null;
   rating?: number | null;
   ratingCount?: number | null;
+  likesCount?: number | null;
+  commentsCount?: number | null;
   tags?: string[];
   installed: string | null;
   compatible: boolean;
@@ -565,6 +574,13 @@ export interface LauncherState {
   liveMods?: LiveModInfo[];
   keyRemaps?: KeyRemapRule[];
   profiles?: ModProfile[];
+  modFeedback?: ModFeedbackData | null;
+  modFeedbackLoading?: boolean;
+  modFeedbackBusy?: boolean;
+  modFeedbackError?: string | null;
+  rateRemindersEnabled?: boolean;
+  ratingReminders?: RatingReminderItem[];
+  myModRatings?: Record<string, number>;
 }
 
 declare global {
@@ -753,6 +769,13 @@ export const DEMO_STATE: LauncherState = {
   storeError: null,
   storeBusyId: null,
   pendingInstallOverlap: null,
+  modFeedback: null,
+  modFeedbackLoading: false,
+  modFeedbackBusy: false,
+  modFeedbackError: null,
+  rateRemindersEnabled: true,
+  ratingReminders: [],
+  myModRatings: {},
   toast: null,
   storeMods: [
     {
@@ -1961,8 +1984,23 @@ export default function App() {
   const [inspectStoreId, setInspectStoreId] = useState<string | null>(null);
   const [externalPromptMod, setExternalPromptMod] = useState<StoreModItem | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [pendingReminderRating, setPendingReminderRating] = useState<{ modId: string; rating: number } | null>(null);
   const openAccount = useCallback(() => setAccountOpen(true), []);
   const closeAccount = useCallback(() => setAccountOpen(false), []);
+  useEffect(() => {
+    if (!inspectStoreId) return;
+    if (isNative) {
+      send({ type: "mod_feedback_get", modId: inspectStoreId });
+    }
+  }, [inspectStoreId]);
+  useEffect(() => {
+    if (!state.account?.signedIn || !pendingReminderRating) return;
+    const { modId, rating } = pendingReminderRating;
+    setPendingReminderRating(null);
+    if (isNative) {
+      send({ type: "mod_feedback_rate", modId, rating });
+    }
+  }, [state.account?.signedIn, pendingReminderRating]);
   useEffect(() => {
     if (!externalPromptMod) return;
     const onKey = (e: KeyboardEvent) => {
@@ -2588,6 +2626,79 @@ export default function App() {
     setState((s) => ({ ...s, showOverlayBadge: next }));
     if (isNative) {
       send({ type: "set_show_overlay_badge", enabled: next });
+    }
+  };
+
+  const handleToggleRateReminders = () => {
+    const next = !(state.rateRemindersEnabled ?? true);
+    setState((s) => ({
+      ...s,
+      rateRemindersEnabled: next,
+      ratingReminders: next ? s.ratingReminders : [],
+    }));
+    if (isNative) {
+      send({ type: "set_rate_reminders", enabled: next });
+    }
+  };
+
+  const handleModFeedbackRate = (modId: string, rating: number) => {
+    if (isNative) {
+      send({ type: "mod_feedback_rate", modId, rating });
+    } else {
+      setState((s) => ({
+        ...s,
+        ratingReminders: (s.ratingReminders ?? []).filter((r) => r.modId !== modId),
+        toast: rating > 0 ? `Rated ${rating}/5 ★ — thanks for your feedback!` : "Rating cleared.",
+      }));
+    }
+  };
+
+  const handleReminderRate = (modId: string, rating: number) => {
+    if (!state.account?.signedIn && isNative) {
+      setPendingReminderRating({ modId, rating });
+      openAccount();
+      return;
+    }
+    handleModFeedbackRate(modId, rating);
+  };
+
+  const handleModFeedbackLike = (modId: string) => {
+    if (isNative) {
+      send({ type: "mod_feedback_like", modId });
+    }
+  };
+
+  const handleModFeedbackComment = (modId: string, body: string, modVersion: string) => {
+    if (isNative) {
+      send({ type: "mod_feedback_comment", modId, body, modVersion });
+    }
+  };
+
+  const handleModFeedbackDeleteComment = (modId: string, commentId: string) => {
+    if (isNative) {
+      send({ type: "mod_feedback_delete_comment", modId, commentId });
+    }
+  };
+
+  const handleDismissRatingReminder = (modId: string) => {
+    setState((s) => ({
+      ...s,
+      ratingReminders: (s.ratingReminders ?? []).filter((r) => r.modId !== modId),
+    }));
+    if (isNative) {
+      send({ type: "dismiss_rating_reminder", modId });
+    }
+  };
+
+  const handleInlineSignIn = (username: string, password: string) => {
+    if (isNative) {
+      send({ type: "account_sign_in", username, password });
+    }
+  };
+
+  const handleInlineSignUp = (username: string, password: string, repeatPassword: string) => {
+    if (isNative) {
+      send({ type: "account_sign_up", username, password, repeat_password: repeatPassword });
     }
   };
 
@@ -3869,6 +3980,14 @@ export default function App() {
               <>
                 <span className="nav-label">Mods</span>
                 <span className="nav-badge">{state.installedMods.filter((m) => !m.native).length}</span>
+                {(state.rateRemindersEnabled ?? true) && (state.ratingReminders?.length ?? 0) > 0 && (
+                  <span
+                    className="nav-reminder-star"
+                    title={`${state.ratingReminders!.length} installed mod${state.ratingReminders!.length === 1 ? "" : "s"} waiting for a quick rating`}
+                  >
+                    ★ {state.ratingReminders!.length}
+                  </span>
+                )}
               </>
             )}
           </button>
@@ -4077,6 +4196,21 @@ export default function App() {
                 <span className="toggle-thumb" />
               </span>
               <span className="toggle-text">{t("app.drawer.overlayBadge")}</span>
+            </label>
+
+            <label
+              className="beta-toggle"
+              title="Show gentle reminders on the Mods tab to rate mods you've installed and played"
+            >
+              <input
+                type="checkbox"
+                checked={state.rateRemindersEnabled ?? true}
+                onChange={handleToggleRateReminders}
+              />
+              <span className="toggle-track">
+                <span className="toggle-thumb" />
+              </span>
+              <span className="toggle-text">Mod rating reminders</span>
             </label>
 
             <LanguagePicker
@@ -5768,6 +5902,31 @@ export default function App() {
                           )}
                         </div>
                         {(() => {
+                          const ratingBadge = formatRatingBadge(m.rating, m.ratingCount);
+                          const likes = typeof m.likesCount === "number" && m.likesCount > 0 ? m.likesCount : 0;
+                          if (!ratingBadge && !likes) return null;
+                          return (
+                            <div className="mod-poster-feedback-row">
+                              {ratingBadge && (
+                                <span
+                                  className="mod-card-rating-pill"
+                                  title={`Rated ${ratingBadge} on viper-mods.com`}
+                                >
+                                  ★ {ratingBadge}
+                                </span>
+                              )}
+                              {likes > 0 && (
+                                <span
+                                  className="mod-card-likes-pill"
+                                  title={`${likes} ${likes === 1 ? "like" : "likes"} on viper-mods.com`}
+                                >
+                                  ♥ {formatCount(likes)}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        {(() => {
                           const runtimes = normalizeModRuntimes(m);
                           if (runtimes.length === 0) return null;
                           const visible = runtimes.slice(0, 4);
@@ -6024,6 +6183,25 @@ export default function App() {
                       </p>
                     )}
                     {state.purchases?.error && paid && <p className="modal-hint">{state.purchases.error}</p>}
+                    <ModFeedbackSection
+                      modId={m.id}
+                      modVersion={m.version}
+                      initialRating={m.rating}
+                      initialRatingCount={m.ratingCount}
+                      initialLikesCount={m.likesCount}
+                      initialCommentsCount={m.commentsCount}
+                      feedback={state.modFeedback}
+                      loading={state.modFeedbackLoading}
+                      busy={state.modFeedbackBusy}
+                      error={state.modFeedbackError}
+                      account={state.account}
+                      onRate={handleModFeedbackRate}
+                      onLike={handleModFeedbackLike}
+                      onComment={handleModFeedbackComment}
+                      onDeleteComment={handleModFeedbackDeleteComment}
+                      onSignIn={handleInlineSignIn}
+                      onSignUp={handleInlineSignUp}
+                    />
                     </div>
                     <div className="modal-actions">
                       <button
@@ -6720,6 +6898,23 @@ export default function App() {
                   </div>
                 ) : (
                   <>
+                  {(state.rateRemindersEnabled ?? true) && (state.ratingReminders?.length ?? 0) > 0 && (
+                    <RatingReminderBanner
+                      reminders={state.ratingReminders ?? []}
+                      busy={state.modFeedbackBusy}
+                      onRate={handleReminderRate}
+                      onInspect={(modId) => {
+                        setTab("marketplace");
+                        setInspectStoreId(modId);
+                      }}
+                      onDismiss={handleDismissRatingReminder}
+                      onDisableAll={() => {
+                        if (state.rateRemindersEnabled ?? true) {
+                          handleToggleRateReminders();
+                        }
+                      }}
+                    />
+                  )}
                   <div className="marketplace-controls-top installed-search-row">
                     <div className="marketplace-search-wrap">
                       <svg className="search-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">

@@ -49,6 +49,8 @@ mod d3d12;
 #[cfg(windows)]
 mod dev_account;
 mod emulator;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod feedback;
 mod foxhound_profile;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod install_funnel;
@@ -2105,6 +2107,8 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
     if let Some(ref mut guard) = settings_guard {
         guard.save();
     }
+    let reminder_home = viper_patch::loader::home().unwrap_or_else(|| program_dir.clone());
+    feedback::record_game_session_for_home(&reminder_home);
     surface.stop();
     companion_link.stop();
     beta_log_guard.stop();
