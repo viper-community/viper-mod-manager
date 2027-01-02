@@ -84,7 +84,7 @@ jobs:
           rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
           VIPER_FRAMEWORK_DIR="$(cygpath -w "$PWD/framework-dist")"
           export VIPER_FRAMEWORK_DIR
-          cargo +stable test --locked --workspace
+          cargo +stable test --locked --workspace --no-fail-fast
           cargo +stable build --locked --release -p viper-play --bin viper-mod-manager
           exe="$(cygpath "$CARGO_TARGET_DIR")/release/viper-mod-manager.exe"
           "$exe" --self-test

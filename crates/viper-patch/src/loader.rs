@@ -2119,7 +2119,7 @@ mod tests {
         assert_eq!((dn.saves.as_deref(), dn.saves_route), (Some("D:\\Mine"), SavesRoute::YourVariable));
         let l = by("larp");
         assert_eq!(l.saves_var.as_deref(), Some("LARP_DATA_DIR"));
-        assert_eq!(l.saves_also, [prog.join("runtimes/larp/Larp/data").display().to_string()]);
+        assert_eq!(l.saves_also, [prog.join("runtimes/larp/Larp").join("data").display().to_string()]);
         // ReVIctory is classified by its XInput import, which this fake exe lacks: check the
         // proxy rows through saves_of directly.
         let f = folders_at(&local, &env);
