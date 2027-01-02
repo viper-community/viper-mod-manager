@@ -6,6 +6,11 @@ Each release starts with a `> ` summary of at most 3 sentences: it is what the l
 update card shows (the publish script refuses a release without one). The bullets below
 it are the full details, shown under "Full changelog".
 
+## v0.3.19-beta.1 - 2027-01-02
+> Fixes compatibility with ASI plugins that read files beside their DLL, including Vice Hustling.
+
+- Built-in VISE now defaults to plugin watching off. On the first launcher start with the game closed, VIper switches the old `true` setting off once. You can turn it back on afterward. Luau watching and external VISE configurations stay unchanged.
+
 ## v0.3.18 - 2026-12-31
 > Adds in-launcher 1–5★ Star Ratings, ♥ Likes, Community Comments, and gentle Nexus-style rating reminders for installed mods, plus install-time mod file overlap warnings with precedence selection.
 
