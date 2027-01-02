@@ -1368,7 +1368,9 @@ app_dir = "surfaces/apps/crime_syndicate"
 
         let lock1 = RegionOwnerLock::try_acquire(&shm).expect("first acquire succeeds");
         assert!(lock1.matches_region(&shm));
-        assert!(RegionOwnerLock::try_acquire(&shm).is_none(), "second acquire must fail while held");
+        // A Windows mutex lets the thread that owns it take it again, so the rival must be another thread.
+        let rival_refused = std::thread::scope(|s| s.spawn(|| RegionOwnerLock::try_acquire(&shm).is_none()).join().unwrap());
+        assert!(rival_refused, "second acquire must fail while held");
         drop(lock1);
         let lock2 = RegionOwnerLock::try_acquire(&shm).expect("re-acquire succeeds after drop");
         drop(lock2);
