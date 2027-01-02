@@ -80,7 +80,7 @@ const DEFAULT_VISE_INI: &str = "\
 [vise]
 enable_overlay = true
 enable_luau_watch = true
-enable_plugin_watch = true
+enable_plugin_watch = false
 plugins_dir = plugins
 scripts_dir = scripts
 
@@ -117,6 +117,9 @@ pub struct Settings {
     /// Last Unix timestamp (seconds) we checked for a VISE update.
     #[serde(default)]
     pub last_check_unix: u64,
+    /// The built-in ASI watcher default has been applied. Respect future opt-ins.
+    #[serde(default)]
+    pub plugin_watch_migrated: bool,
 }
 
 impl Default for Settings {
@@ -125,6 +128,7 @@ impl Default for Settings {
             enabled: true,
             always_load: false,
             last_check_unix: 0,
+            plugin_watch_migrated: false,
         }
     }
 }
@@ -159,6 +163,94 @@ impl Settings {
         refresh_boot_marker(home);
         Ok(())
     }
+}
+
+/// Only the launcher's own VISE root is eligible. Never follow a redirected root into
+/// a runtime's external install (Windows junctions are reparse points too).
+fn redirected(path: &Path) -> Result<bool, String> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(format!("cannot inspect {}: {e}", path.display())),
+    };
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        Ok(meta.file_attributes() & 0x400 != 0)
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(meta.is_symlink())
+    }
+}
+
+/// Run before starting the game. A failed write leaves the migration pending for retry.
+pub fn migrate_plugin_watch(home: &Path, game_running: bool) -> Result<(), String> {
+    let dir = root_dir(home);
+    if game_running || redirected(&dir)? || !dir.is_dir() {
+        return Ok(());
+    }
+    apply_plugin_watch_default(&dir, false)
+}
+
+fn apply_plugin_watch_default(dir: &Path, fresh: bool) -> Result<(), String> {
+    let ini = dir.join("vise.ini");
+    let prefs = dir.join(SETTINGS_FILE);
+    if redirected(&ini)? || redirected(&prefs)? {
+        return Ok(());
+    }
+    // Keep legacy and unknown preferences. Settings::load falls back to defaults on
+    // read errors, which could lose an existing opt-in or overwrite unreadable settings.
+    let mut table = match std::fs::read_to_string(&prefs) {
+        Ok(text) => text.parse::<toml::Table>().map_err(|e| e.to_string())?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => toml::Table::new(),
+        Err(e) => return Err(format!("cannot read {}: {e}", prefs.display())),
+    };
+    if table.get("pluginWatchMigrated").and_then(toml::Value::as_bool) == Some(true) {
+        return Ok(());
+    }
+    if !fresh {
+        migrate_watch_ini(&ini)?;
+    }
+    table.insert("pluginWatchMigrated".into(), true.into());
+    let text = toml::to_string(&table).map_err(|e| e.to_string())?;
+    write_atomic(&prefs, text.as_bytes())
+}
+
+fn migrate_watch_ini(ini: &Path) -> Result<(), String> {
+    let mut bytes = match std::fs::read(ini) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("cannot read {}: {e}", ini.display())),
+    };
+    // Replace only the value token, preserving encoding, comments and line endings.
+    fn uncommented(line: &[u8]) -> &[u8] {
+        let end = line.iter().position(|&b| matches!(b, b';' | b'#')).unwrap_or(line.len());
+        line[..end].trim_ascii_end()
+    }
+
+    let mut in_vise = true; // Also accept a sectionless INI.
+    let mut end = 0;
+    for line in bytes.split_inclusive(|&b| b == b'\n') {
+        end += line.len();
+        let line = line.strip_prefix(b"\xef\xbb\xbf").unwrap_or(line).trim_ascii_start();
+        if line.starts_with(b"[") {
+            in_vise = uncommented(line).eq_ignore_ascii_case(b"[vise]");
+            continue;
+        }
+        let Some(eq) = line.iter().position(|&b| b == b'=') else { continue };
+        if !in_vise || !line[..eq].trim_ascii_end().eq_ignore_ascii_case(b"enable_plugin_watch") {
+            continue;
+        }
+        let rhs = line[eq + 1..].trim_ascii_start();
+        let token = uncommented(rhs);
+        if token.eq_ignore_ascii_case(b"true") {
+            let start = end - rhs.len();
+            bytes.splice(start..start + token.len(), *b"false");
+            return write_atomic(ini, &bytes);
+        }
+    }
+    Ok(())
 }
 
 /// Whether VIper keeps its VISE up to date on its own (VISE isn't pinned).
@@ -829,6 +921,9 @@ pub fn install_bundle_bytes(
     zip_bytes: &[u8],
     mode: InstallMode,
 ) -> Result<BundleManifest, String> {
+    if mode == InstallMode::BuiltIn && redirected(dest_dir)? {
+        return Err("refusing to install built-in VISE into a redirected directory".into());
+    }
     let (manifest, files) = extract_and_verify_bundle(zip_bytes)?;
     std::fs::create_dir_all(dest_dir)
         .map_err(|e| format!("cannot create {}: {e}", dest_dir.display()))?;
@@ -973,8 +1068,10 @@ pub fn install_bundle_bytes(
 
     // Create default vise.ini only when absent.
     let ini_path = dest_dir.join("vise.ini");
-    if !ini_path.exists() {
+    if mode == InstallMode::BuiltIn && !ini_path.exists() {
         write_atomic(&ini_path, DEFAULT_VISE_INI.as_bytes())?;
+        // An opt-in before the next launcher start is deliberate too.
+        apply_plugin_watch_default(dest_dir, true)?;
     }
 
     // Keep VODKA's proxy manifest checks green after updating an external VISE installation.
@@ -2373,6 +2470,106 @@ mod tests {
     }
 
     #[test]
+    fn plugin_watch_migrates_once_when_idle_and_preserves_bytes() {
+        let t = Tmp::new("watch");
+        let home = &t.0;
+        let dir = root_dir(home);
+        std::fs::create_dir_all(&dir).unwrap();
+        let ini = dir.join("vise.ini");
+        let prefs = dir.join(SETTINGS_FILE);
+        std::fs::write(&prefs, "enabled = false\nalwaysLoad = true\nlastCheckUnix = 42\n").unwrap();
+        let before = b"\xef\xbb\xbf[ViSe] ; config\r\n;enable_plugin_watch=true\r\n\tEnAbLe_PlUgIn_WaTcH \t=  TrUe\t; true \xff\r\nenable_luau_watch = false\n[other]\nenable_plugin_watch=true";
+        let after = b"\xef\xbb\xbf[ViSe] ; config\r\n;enable_plugin_watch=true\r\n\tEnAbLe_PlUgIn_WaTcH \t=  false\t; true \xff\r\nenable_luau_watch = false\n[other]\nenable_plugin_watch=true";
+        std::fs::write(&ini, before).unwrap();
+        migrate_plugin_watch(home, true).unwrap();
+        assert_eq!(std::fs::read(&ini).unwrap(), before);
+        assert!(!Settings::load(home).plugin_watch_migrated);
+
+        migrate_plugin_watch(home, false).unwrap();
+        assert_eq!(std::fs::read(&ini).unwrap(), after);
+        let settings = Settings::load(home);
+        assert!(settings.plugin_watch_migrated);
+        assert!(!settings.enabled && settings.always_load);
+        assert_eq!(settings.last_check_unix, 42);
+        settings.save(home).unwrap();
+        std::fs::write(&ini, before).unwrap();
+        migrate_plugin_watch(home, false).unwrap();
+        assert_eq!(std::fs::read(&ini).unwrap(), before);
+    }
+
+    #[test]
+    fn plugin_watch_skips_missing_commented_and_custom_values() {
+        for value in [
+            None,
+            Some("[vise]\nenable_luau_watch = true\n"),
+            Some("; enable_plugin_watch = true\r\n  #enable_plugin_watch=true"),
+            Some("enable_plugin_watch=false"),
+            Some("enable_plugin_watch = trueish"),
+            Some("[other]\nenable_plugin_watch=true"),
+        ] {
+            let t = Tmp::new("watch-skip");
+            let dir = root_dir(&t.0);
+            std::fs::create_dir_all(&dir).unwrap();
+            let ini = dir.join("vise.ini");
+            if let Some(text) = value {
+                std::fs::write(&ini, text).unwrap();
+            }
+            migrate_plugin_watch(&t.0, false).unwrap();
+            assert_eq!(std::fs::read_to_string(&ini).ok().as_deref(), value);
+            assert!(Settings::load(&t.0).plugin_watch_migrated);
+        }
+    }
+
+    #[test]
+    fn old_default_migrates_only_with_readable_preferences() {
+        let t = Tmp::new("watch-old");
+        let dir = root_dir(&t.0);
+        std::fs::create_dir_all(&dir).unwrap();
+        let ini = dir.join("vise.ini");
+        let prefs = dir.join(SETTINGS_FILE);
+        let old = DEFAULT_VISE_INI.replace("enable_plugin_watch = false", "enable_plugin_watch = true");
+        std::fs::write(&ini, &old).unwrap();
+        std::fs::write(&prefs, "[broken").unwrap();
+        assert!(migrate_plugin_watch(&t.0, false).is_err());
+        assert_eq!(std::fs::read_to_string(&prefs).unwrap(), "[broken");
+        assert_eq!(std::fs::read_to_string(&ini).unwrap(), old);
+        std::fs::remove_file(&prefs).unwrap();
+        migrate_plugin_watch(&t.0, false).unwrap();
+        assert_eq!(std::fs::read_to_string(&ini).unwrap(), DEFAULT_VISE_INI);
+        assert!(Settings::load(&t.0).plugin_watch_migrated);
+    }
+
+    #[test]
+    fn failed_atomic_watch_write_is_retried() {
+        let t = Tmp::new("watch-retry");
+        let dir = root_dir(&t.0);
+        let blocked = dir.join("vise.ini.download");
+        std::fs::create_dir_all(&blocked).unwrap();
+        let ini = dir.join("vise.ini");
+        std::fs::write(&ini, "enable_plugin_watch=true#keep").unwrap();
+        assert!(migrate_plugin_watch(&t.0, false).is_err());
+        assert_eq!(std::fs::read_to_string(&ini).unwrap(), "enable_plugin_watch=true#keep");
+        assert!(!Settings::load(&t.0).plugin_watch_migrated);
+        std::fs::remove_dir(blocked).unwrap();
+        migrate_plugin_watch(&t.0, false).unwrap();
+        assert_eq!(std::fs::read_to_string(&ini).unwrap(), "enable_plugin_watch=false#keep");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn redirected_root_does_not_migrate_external_vise() {
+        let t = Tmp::new("watch-link");
+        let external = t.0.join("LARP");
+        std::fs::create_dir_all(&external).unwrap();
+        std::os::unix::fs::symlink(&external, root_dir(&t.0)).unwrap();
+        let ini = external.join("vise.ini");
+        std::fs::write(&ini, "enable_plugin_watch=true").unwrap();
+        migrate_plugin_watch(&t.0, false).unwrap();
+        assert_eq!(std::fs::read_to_string(&ini).unwrap(), "enable_plugin_watch=true");
+        assert!(!external.join(SETTINGS_FILE).exists());
+    }
+
+    #[test]
     fn builtin_install_disables_optional_plugins_and_preserves_on_upgrade() {
         let t = Tmp::new("builtin");
         let home = &t.0;
@@ -2380,6 +2577,10 @@ mod tests {
         let m = install_bundle_bytes(&root_dir(home), &zip04, InstallMode::BuiltIn).unwrap();
         assert_eq!(m.version, "0.4.0");
         let vr = root_dir(home);
+        let fresh = std::fs::read_to_string(vr.join("vise.ini")).unwrap();
+        assert!(fresh.contains("enable_plugin_watch = false\n"));
+        assert!(fresh.contains("enable_luau_watch = true\n"));
+        assert!(Settings::load(home).plugin_watch_migrated);
         assert!(vr.join("vise_core.dll").is_file());
         assert!(!vr.join("xinput1_4.dll").exists(), "built-in VISE must not deploy xinput1_4.dll");
         assert!(vr.join("plugins/vise-luau.asi").is_file());
@@ -2479,6 +2680,8 @@ mod tests {
         std::fs::write(vodka.join("xinput1_4.dll"), &old_proxy).unwrap();
         std::fs::write(vodka.join("vise_core.dll"), fake_pe64()).unwrap();
         install_bundle_bytes(&vodka, &zip04, InstallMode::External).unwrap();
+        assert!(!vodka.join("vise.ini").exists());
+        std::fs::write(vodka.join("vise.ini"), "enable_plugin_watch=true").unwrap();
         let proxy_sha_04 = sha256_hex(&std::fs::read(vodka.join("xinput1_4.dll")).unwrap());
         let manage = serde_json::json!({
             "schema": "vise.manage-manifest.v1",
@@ -2511,6 +2714,9 @@ mod tests {
 
         // Upgrade VODKA's VISE to 0.5.0 -> manage manifest hash updated cleanly!
         install_bundle_bytes(&vodka, &zip05, InstallMode::External).unwrap();
+        migrate_plugin_watch(&home, false).unwrap();
+        assert_eq!(std::fs::read_to_string(vodka.join("vise.ini")).unwrap(), "enable_plugin_watch=true");
+        assert!(!vodka.join(SETTINGS_FILE).exists());
         let updated_manage: serde_json::Value =
             serde_json::from_slice(&std::fs::read(vodka.join(".vise-manage-manifest.json")).unwrap()).unwrap();
         let new_proxy_sha = sha256_hex(&std::fs::read(vodka.join("xinput1_4.dll")).unwrap());

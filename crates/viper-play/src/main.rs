@@ -281,6 +281,14 @@ fn main() {
         }
         None => args,
     };
+    // Run before the UI starts its VISE update worker, including in offline mode.
+    #[cfg(windows)]
+    if let Some(home) = viper_patch::loader::home() {
+        let running = attach_pid.is_some() || system::game_running();
+        if let Err(e) = viper_patch::vise::migrate_plugin_watch(&home, running) {
+            eprintln!("VIper: VISE plugin watch migration: {e}");
+        }
+    }
     let code = launcher(&args);
     attach::let_go();
     exit(code)

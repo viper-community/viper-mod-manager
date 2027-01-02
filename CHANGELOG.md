@@ -7,11 +7,12 @@ update card shows (the publish script refuses a release without one). The bullet
 it are the full details, shown under "Full changelog".
 
 ## v0.3.19-beta.1 - 2027-01-02
-> Fixes a startup crash with cnf.exe, adds sorting for installed mods and warns when another loader blocks VIper mods.
+> Fixes Vice Hustling and other VISE plugins that read files next to themselves. Starts cnf.exe correctly, sorts your installed mods, and warns when another mod loader blocks VIper mods.
 
 - **CNF v2** now receives the game path first, followed by your custom launch arguments. Older CNF builds using larp.exe keep their existing command.
 - **Installed mods** now show enabled mods first, sorted by name. You can also sort by local file date or size and reverse the order in each group. The launcher remembers your choice.
 - **Runtime warning** shows when another loader’s xinput1_4.dll will prevent VIper mods from loading. You can still start the game.
+- Built-in VISE now defaults to plugin watching off. On the first launcher start with the game closed, VIper switches the old `true` setting off once. You can turn it back on afterward. Luau watching and external VISE configurations stay unchanged.
 
 ## v0.3.18 - 2026-12-31
 > Adds in-launcher 1–5★ Star Ratings, ♥ Likes, Community Comments, and gentle Nexus-style rating reminders for installed mods, plus install-time mod file overlap warnings with precedence selection.
