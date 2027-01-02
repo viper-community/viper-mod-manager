@@ -1231,23 +1231,34 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
         None
     };
 
+    // CNF v2 takes a title path directly, regardless of its loader route. Both --runtime
+    // and saved executable selections otherwise go through VIctory's patch and launch logic.
+    let custom_exe = match &chosen_runtime {
+        ChosenRuntime::Custom { command, .. } => viper_patch::loader::leading_command_exe(command),
+        _ => None,
+    };
+    let cnf_launch = match &chosen_runtime {
+        ChosenRuntime::Victory(rt) => detect_cnf_launch(rt, None),
+        ChosenRuntime::Custom { command, .. } => custom_exe.as_deref().and_then(|p| detect_cnf_launch(p, Some(command))),
+        ChosenRuntime::Managed { .. } => None,
+    };
+    let cnf = cnf_launch.is_some();
+
     // Resolve wrapper executables (e.g. Kelvaroq.exe -> native/kelvaroq-engine.exe), patch any
     // victory.exe runtime's RETAIL_BUILD hash to match our patched game exe, and automatically
     // adapt FoxHound's profile.toml [image].blake3 when no embedded RETAIL_BUILD is present.
     let victory_source: Option<&std::path::Path> = match &chosen_runtime {
-        ChosenRuntime::Victory(rt) => Some(rt.as_path()),
+        ChosenRuntime::Victory(rt) => (!cnf).then_some(rt.as_path()),
         ChosenRuntime::Managed { .. } => managed_exe.as_deref(),
         ChosenRuntime::Custom { .. } => None,
     };
     let mut foxhound_profile_dir: Option<PathBuf> = None;
     // VODKA, Leila, and Clancy (larp forks with launchers of their own) run with their launcher's
     // environment.
-    let vodka_rt = matches!(&chosen_runtime, ChosenRuntime::Victory(rt) if vodka::is_vodka_runtime(rt));
-    let leila_rt = !vodka_rt
-        && matches!(&chosen_runtime, ChosenRuntime::Victory(rt) if leila::is_leila_runtime(rt));
-    let clancy_rt = !vodka_rt
-        && !leila_rt
-        && matches!(&chosen_runtime, ChosenRuntime::Victory(rt) if is_clancy_runtime(rt));
+    let picked = victory_source.filter(|_| matches!(chosen_runtime, ChosenRuntime::Victory(_)));
+    let vodka_rt = picked.is_some_and(vodka::is_vodka_runtime);
+    let leila_rt = !vodka_rt && picked.is_some_and(leila::is_leila_runtime);
+    let clancy_rt = !vodka_rt && !leila_rt && picked.is_some_and(is_clancy_runtime);
     // Leila's downloaded launcher only carries the engine: run the one it unpacked.
     let leila_engine: Option<PathBuf> = match &chosen_runtime {
         ChosenRuntime::Victory(rt) if leila_rt => {
@@ -1357,7 +1368,7 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
     println!("running {}", exe.display());
 
     // The game runs in a process of its own: when it stops, this one is still here to say why.
-    if quick_play {
+    if quick_play && !cnf {
         println!("quick play     skipping shader preload (using run --execute)");
     }
     // Leila always starts with `play`, as its launcher does (its `play` makes no shader preload).
@@ -1384,19 +1395,15 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
     // auto-populate sibling `dlss`/`fsr`/`shader-replace`/`cache`/`data` env vars.
     let runtime_exe_path: Option<PathBuf> = match &chosen_runtime {
         ChosenRuntime::Victory(rt) => Some(leila_engine.clone().unwrap_or_else(|| rt.clone())),
-        ChosenRuntime::Custom { command, .. } => {
-            viper_patch::loader::leading_command_exe(command).map(resolve_runtime_arg)
-        }
+        ChosenRuntime::Custom { .. } => custom_exe.map(resolve_runtime_arg),
         ChosenRuntime::Managed { .. } => managed_exe.clone(),
     };
     // A VODKA build gets the command and `LARP_*` environment its own launcher would give it
     // (`vodka::plan`), instead of VIper's LarpCity defaults.
+    let detect_custom = !cnf && matches!(chosen_runtime, ChosenRuntime::Custom { .. });
     let vodka_plan: Option<vodka::Plan> = runtime_exe_path
         .as_deref()
-        .filter(|p| {
-            vodka_rt
-                || (matches!(chosen_runtime, ChosenRuntime::Custom { .. }) && vodka::is_vodka_runtime(p))
-        })
+        .filter(|p| vodka_rt || (detect_custom && vodka::is_vodka_runtime(p)))
         .and_then(|p| p.parent())
         .filter(|d| !d.as_os_str().is_empty())
         .map(vodka::plan_for);
@@ -1410,11 +1417,7 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
     // (`leila::plan`); a custom command naming it gets the folders.
     let leila_plan: Option<leila::Plan> = runtime_exe_path
         .as_deref()
-        .filter(|p| {
-            vodka_plan.is_none()
-                && (leila_rt
-                    || (matches!(chosen_runtime, ChosenRuntime::Custom { .. }) && leila::is_leila_runtime(p)))
-        })
+        .filter(|p| vodka_plan.is_none() && (leila_rt || (detect_custom && leila::is_leila_runtime(p))))
         .map(leila::plan_for);
     if let Some(ref lp) = leila_plan {
         match lp.config_file {
@@ -1425,8 +1428,7 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
     let is_clancy = vodka_plan.is_none()
         && leila_plan.is_none()
         && (clancy_rt
-            || (matches!(chosen_runtime, ChosenRuntime::Custom { .. })
-                && runtime_exe_path.as_deref().is_some_and(is_clancy_runtime)));
+            || (detect_custom && runtime_exe_path.as_deref().is_some_and(is_clancy_runtime)));
     let clancy_data_dir: Option<PathBuf> = if is_clancy {
         runtime_exe_path
             .as_deref()
@@ -1500,8 +1502,9 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
             }
         }
     }
-    let mut cmd = match &chosen_runtime {
-        ChosenRuntime::Victory(_) | ChosenRuntime::Managed { .. } => {
+    let mut cmd = match (&chosen_runtime, runtime_exe_path.as_deref()) {
+        (_, Some(bin)) if cnf_launch == Some(CnfLaunch::Direct) => cnf_command(bin, &exe, &custom_args, show_console),
+        (ChosenRuntime::Victory(_) | ChosenRuntime::Managed { .. }, _) => {
             let bin = launch_victory
                 .as_deref()
                 .ok_or_else(|| "running the game needs Windows; the patched file is ready".to_owned())?;
@@ -1621,44 +1624,27 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
             };
             c
         }
-        ChosenRuntime::Custom { command, .. } => {
+        (ChosenRuntime::Custom { command, .. }, _) => {
             // A command that is only the runtime's program starts the way that runtime's own
             // launcher starts it (VODKA and LARP: `run <game> --execute ...`; Leila, VIctory,
             // Darner: `play ... <game>`); a command with `{exe}` or arguments of its own is the
             // player's, used as written.
-            let start = match (&vodka_plan, &leila_plan) {
-                (Some(vp), _) => CustomStart::Run {
-                    flags: vodka_run_flags(&vp.run_flags, perf_mode, &custom_args),
-                    title: vodka_title_args(&vp.title_args, true, &custom_args),
-                },
-                (_, Some(lp)) => CustomStart::Play {
-                    flags: leila::play_flags(&lp.play_args, perf_mode, &custom_args),
-                },
-                _ => runtime_exe_path
-                    .as_deref()
-                    .and_then(viper_patch::loader::classify_path)
-                    .map_or(CustomStart::Append, |k| match k {
-                        viper_patch::loader::Kind::Larp
-                        | viper_patch::loader::Kind::Clancy
-                        | viper_patch::loader::Kind::Proxy
-                        | viper_patch::loader::Kind::Vodka => {
-                            let mut flags = Vec::new();
-                            if k == viper_patch::loader::Kind::Clancy
-                                && perf_mode
-                                && !has_cli_flag(&custom_args, "--console")
-                            {
-                                flags.extend(["--console".into(), "series-s".into()]);
-                            }
-                            CustomStart::Run { flags, title: Vec::new() }
-                        }
-                        viper_patch::loader::Kind::Victory | viper_patch::loader::Kind::Darner => {
-                            CustomStart::Play { flags: Vec::new() }
-                        }
-                    }),
+            let mut expanded = if cnf_launch == Some(CnfLaunch::Explicit) {
+                command.replace("{exe}", &exe.to_string_lossy())
+            } else {
+                let start = custom_start(
+                    vodka_plan.as_ref(),
+                    leila_plan.as_ref(),
+                    || runtime_exe_path.as_deref().and_then(viper_patch::loader::classify_path),
+                    perf_mode,
+                    &custom_args,
+                );
+                custom_command_line(command, &exe.to_string_lossy(), &start)
             };
-            let mut expanded = custom_command_line(command, &exe.to_string_lossy(), &start);
             println!("runtime        {expanded}");
-            append_shell_args(&mut expanded, &custom_args);
+            if cnf_launch != Some(CnfLaunch::Explicit) {
+                append_shell_args(&mut expanded, &custom_args);
+            }
             #[cfg(windows)]
             let c = {
                 use std::os::windows::process::CommandExt;
@@ -1751,7 +1737,7 @@ fn run(args: &[OsString], r: &dyn Report) -> Result<i32, String> {
                 cmd.env("VICTORY_CONSOLE", "series_s");
             }
         }
-        ChosenRuntime::Victory(rt) if !use_victory_play => {
+        ChosenRuntime::Victory(rt) if !cnf && !use_victory_play => {
             if is_clancy {
                 if perf_mode && std::env::var_os("CLANCY_FRAME_RATE").is_none() {
                     cmd.env("CLANCY_FRAME_RATE", "30");
@@ -2285,6 +2271,79 @@ fn custom_not_launcher(command: &str) -> String {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CnfLaunch {
+    Direct,
+    Explicit,
+}
+
+/// Compare with the original program token before resolving relative paths or searching PATH.
+fn detect_cnf_launch(program: &std::path::Path, command: Option<&str>) -> Option<CnfLaunch> {
+    if !program.file_name()?.eq_ignore_ascii_case("cnf.exe") {
+        return None;
+    }
+    if let Some(command) = command {
+        let t = command.trim();
+        let unquoted = t.strip_prefix('"').and_then(|r| r.strip_suffix('"')).unwrap_or(t);
+        if t.contains("{exe}") || program.as_os_str() != unquoted {
+            return Some(CnfLaunch::Explicit);
+        }
+    }
+    Some(CnfLaunch::Direct)
+}
+
+/// AmericasLauncher MainWindow.CNF.cs (495e0aac) passes just the game to bin/cnf.exe.
+/// Use native argv even with a console so player arguments never go through a shell.
+fn cnf_command(
+    bin: &std::path::Path,
+    exe: &std::path::Path,
+    args: &[String],
+    show_console: bool,
+) -> std::process::Command {
+    println!("runtime        {} \"{}\"", bin.display(), exe.display());
+    let mut cmd = std::process::Command::new(bin);
+    cmd.arg(exe).args(args);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        use windows_sys::Win32::System::Threading::{CREATE_NEW_CONSOLE, CREATE_NO_WINDOW};
+        cmd.creation_flags(if show_console { CREATE_NEW_CONSOLE } else { CREATE_NO_WINDOW });
+    }
+    #[cfg(not(windows))]
+    let _ = show_console;
+    cmd
+}
+
+fn custom_start(
+    vodka: Option<&vodka::Plan>,
+    leila: Option<&leila::Plan>,
+    classify: impl FnOnce() -> Option<viper_patch::loader::Kind>,
+    perf_mode: bool,
+    custom_args: &[String],
+) -> CustomStart {
+    use viper_patch::loader::Kind;
+    if let Some(vp) = vodka {
+        return CustomStart::Run {
+            flags: vodka_run_flags(&vp.run_flags, perf_mode, custom_args),
+            title: vodka_title_args(&vp.title_args, true, custom_args),
+        };
+    }
+    if let Some(lp) = leila {
+        return CustomStart::Play { flags: leila::play_flags(&lp.play_args, perf_mode, custom_args) };
+    }
+    match classify() {
+        Some(k @ (Kind::Larp | Kind::Clancy | Kind::Proxy | Kind::Vodka)) => {
+            let mut flags = Vec::new();
+            if k == Kind::Clancy && perf_mode && !has_cli_flag(custom_args, "--console") {
+                flags.extend(["--console".into(), "series-s".into()]);
+            }
+            CustomStart::Run { flags, title: Vec::new() }
+        }
+        Some(Kind::Victory | Kind::Darner) => CustomStart::Play { flags: Vec::new() },
+        None => CustomStart::Append,
+    }
+}
+
 /// How a custom runtime whose command is only its program is started (see [`custom_command_line`]).
 #[derive(Debug, Clone, PartialEq)]
 enum CustomStart {
@@ -2749,10 +2808,64 @@ stream_budget = 2000 # 6GB card cap
     /// (`unrecognized subcommand`); it starts as VODKA's launcher starts it now, while a command
     /// with `{exe}` or its own arguments is used as written.
     #[test]
+    fn cnf_takes_the_game_first_with_or_without_a_console() {
+        use std::path::Path;
+        let game = "Game Folder/Title.exe";
+        let args = ["--option".to_owned(), "two words & more".to_owned()];
+        for command in ["cnf.exe", r#""CNF v2/bin/CnF.EXE""#, "./bin/cnf.exe"] {
+            let bin = viper_patch::loader::leading_command_exe(command).unwrap();
+            assert_eq!(detect_cnf_launch(&bin, Some(command)), Some(CnfLaunch::Direct));
+            assert_eq!(detect_cnf_launch(&bin, None), Some(CnfLaunch::Direct));
+            for console in [false, true] {
+                let cmd = cnf_command(&bin, Path::new(game), &args, console);
+                assert_eq!(cmd.get_program(), bin.as_os_str());
+                assert_eq!(cmd.get_args().collect::<Vec<_>>(), [game, "--option", "two words & more"]);
+            }
+        }
+        let bin = Path::new("CNF v2/bin/cnf.exe");
+        assert_eq!(detect_cnf_launch(bin, bin.to_str()), Some(CnfLaunch::Direct));
+        assert_eq!(cnf_command(bin, Path::new(game), &[], false).get_args().collect::<Vec<_>>(), [game]);
+        for other in ["CNF/bin/larp.exe", "notcnf.exe", "cnf.exe.bak"] {
+            assert_eq!(detect_cnf_launch(Path::new(other), None), None);
+        }
+    }
+
+    #[test]
+    fn cnf_commands_with_arguments_or_templates_are_explicit() {
+        for command in [r#""CNF v2/bin/cnf.exe" --title "{exe}""#, "cnf.exe --help", "cnf.exe other.exe"] {
+            let bin = viper_patch::loader::leading_command_exe(command).unwrap();
+            assert_eq!(detect_cnf_launch(&bin, Some(command)), Some(CnfLaunch::Explicit));
+        }
+    }
+
+    #[test]
+    fn custom_runtime_arguments_by_loader_kind() {
+        use viper_patch::loader::Kind;
+        for (program, kind, expected) in [
+            ("CNF/bin/larp.exe", Some(Kind::Proxy), r#"run "game.exe" --execute"#),
+            ("revictory.exe", Some(Kind::Proxy), r#"run "game.exe" --execute"#),
+            ("larp.exe", Some(Kind::Larp), r#"run "game.exe" --execute"#),
+            ("vodka.exe", Some(Kind::Vodka), r#"run "game.exe" --execute"#),
+            ("clancy.exe", Some(Kind::Clancy), r#"run "game.exe" --execute --console series-s"#),
+            ("victory.exe", Some(Kind::Victory), r#"play "game.exe""#),
+            ("darner.exe", Some(Kind::Darner), r#"play "game.exe""#),
+            ("unknown.exe", None, r#""game.exe""#),
+        ] {
+            let start = custom_start(None, None, || kind, true, &[]);
+            assert_eq!(custom_command_line(program, "game.exe", &start), format!("{program} {expected}"));
+        }
+        let start = custom_start(None, None, || Some(Kind::Clancy), true, &["--console=series-x".into()]);
+        assert_eq!(custom_command_line("clancy.exe", "game.exe", &start), r#"clancy.exe run "game.exe" --execute"#);
+    }
+
+    #[test]
     fn custom_runtime_command_lines() {
         let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
         let game = r"C:\RAGE-Research\GTA6\game_scarlett_master.exe";
-        let vodka = CustomStart::Run { flags: s(&["--console", "series-s"]), title: s(&["--", "-skipToIIS"]) };
+        let mut plan = vodka::plan("bin".as_ref(), None, None, &|_| None);
+        plan.run_flags = s(&["--console", "series-s"]);
+        plan.title_args = s(&["-skipToIIS"]);
+        let vodka = custom_start(Some(&plan), None, || unreachable!(), false, &[]);
         assert_eq!(
             custom_command_line(r#""C:\Games\Vodka 1\vodka.exe""#, game, &vodka),
             format!(r#""C:\Games\Vodka 1\vodka.exe" run "{game}" --execute --console series-s -- -skipToIIS"#)
@@ -2771,7 +2884,9 @@ stream_budget = 2000 # 6GB card cap
             format!(r#""C:\Vodka\vodka.exe" run "{game}""#)
         );
         // Leila / VIctory / Darner: play.
-        let play = CustomStart::Play { flags: s(&["--series-s"]) };
+        let mut plan = leila::plan("leila.exe".as_ref(), None, None, None);
+        plan.play_args = s(&["--series-s"]);
+        let play = custom_start(None, Some(&plan), || unreachable!(), false, &[]);
         assert_eq!(custom_command_line(r"D:\Leila\Leila.exe", game, &play), format!(r#"D:\Leila\Leila.exe play --series-s "{game}""#));
         assert_eq!(
             custom_command_line(r"C:\Program Files\Vodka\vodka.exe", game, &CustomStart::Run { flags: vec![], title: vec![] }),
