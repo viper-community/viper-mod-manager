@@ -331,6 +331,7 @@
   "app.runtimes.none": "अभी तक कोई रनटाइम नहीं मिला। “रनटाइम जोड़ें…” से अपना जोड़ें।",
   "app.runtimes.notFound": "इस पीसी पर नहीं मिला",
   "app.runtimes.otherXinput": "इसके पास एक दूसरा xinput1_4.dll है; VIper उसे नहीं छूता",
+  "app.runtimes.proxyConflict": "गेम शुरू होगा, लेकिन दूसरे मॉड लोडर की xinput1_4.dll फ़ाइल इस रनटाइम में VIper मॉड लोड नहीं होने देगी — इन्हें इस्तेमाल करने के लिए दूसरा रनटाइम चुनें।",
   "app.runtimes.saves": "सेव: {path} (VIper का सेव फ़ोल्डर, सभी रनटाइम के लिए साझा)",
   "app.runtimes.savesAlso": "launch.ps1 से चलाने पर यह अपने सेव {path} में रखता है; VIper उन्हें कॉपी करता है।",
   "app.runtimes.savesOwn": "अपने सेव खुद रखता है: {path}। VIper उन्हें अपने सेव फ़ोल्डर में कॉपी करता है।",

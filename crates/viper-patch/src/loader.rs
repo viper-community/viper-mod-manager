@@ -194,6 +194,16 @@ pub struct RuntimeView {
     pub saves_also: Vec<String>,
 }
 
+impl RuntimeView {
+    pub fn has_proxy_conflict(&self) -> bool {
+        self.found && self.route == Route::Proxy && !self.installed && self.note.as_deref() == Some("other-xinput")
+    }
+
+    pub fn proxy_conflict_for(&self, exe: &Path) -> bool {
+        self.has_proxy_conflict() && same_path(&self.place, exe)
+    }
+}
+
 /// How a runtime finds VIper's save folder.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -1735,6 +1745,36 @@ mod tests {
 
     fn env_of(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<OsString> {
         move |k| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| OsString::from(v))
+    }
+
+    #[test]
+    fn proxy_warning_is_specific_to_the_selected_uninstalled_runtime() {
+        let exe = Path::new("D:/Games/Test/runtime.exe");
+        let mut row = RuntimeView {
+            id: "proxy:test".into(),
+            name: "Test".into(),
+            kind: Kind::Proxy,
+            route: Route::Proxy,
+            place: r"d:\games\test\RUNTIME.EXE".into(),
+            found: true,
+            enabled: true,
+            installed: false,
+            note: Some("other-xinput".into()),
+            last: None,
+            saves: None,
+            saves_route: SavesRoute::OwnFolder,
+            saves_var: None,
+            saves_also: vec![],
+        };
+        assert!(row.proxy_conflict_for(exe));
+        assert!(!row.proxy_conflict_for(Path::new("D:/Games/Other/runtime.exe")));
+        row.installed = true;
+        assert!(!row.proxy_conflict_for(exe));
+        row.installed = false;
+        row.note = Some("find-folder".into());
+        assert!(!row.proxy_conflict_for(exe));
+        row.note = None;
+        assert!(!row.proxy_conflict_for(exe));
     }
 
     #[test]

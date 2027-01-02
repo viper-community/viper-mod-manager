@@ -331,6 +331,7 @@
   "app.runtimes.none": "No runtime found yet. Add yours with “Add a runtime…”.",
   "app.runtimes.notFound": "not found on this PC",
   "app.runtimes.otherXinput": "another xinput1_4.dll is next to it; VIper leaves it alone",
+  "app.runtimes.proxyConflict": "The game will start, but another mod loader’s xinput1_4.dll blocks VIper mods on this runtime — choose another runtime to load them.",
   "app.runtimes.saves": "Saves: {path} (VIper's save folder, shared by every runtime)",
   "app.runtimes.savesAlso": "Started through launch.ps1, it keeps its own saves in {path}; VIper copies them in.",
   "app.runtimes.savesOwn": "Keeps its own saves: {path}. VIper copies them into its save folder.",

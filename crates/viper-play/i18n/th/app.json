@@ -327,6 +327,7 @@
   "app.runtimes.none": "ยังไม่พบรันไทม์ เพิ่มของคุณด้วย “เพิ่มรันไทม์…”",
   "app.runtimes.notFound": "ไม่พบในพีซีเครื่องนี้",
   "app.runtimes.otherXinput": "มี xinput1_4.dll อื่นอยู่ข้างๆ; VIper จะไม่แตะต้อง",
+  "app.runtimes.proxyConflict": "เกมจะเริ่มได้ แต่ไฟล์ xinput1_4.dll ของตัวโหลดม็อดอื่นจะขัดขวางการโหลดม็อด VIper ในรันไทม์นี้ — เลือกรันไทม์อื่นเพื่อใช้ม็อด",
   "app.runtimes.saves": "เซฟ: {path} (โฟลเดอร์เซฟของ VIper ใช้ร่วมกันทุกรันไทม์)",
   "app.runtimes.savesAlso": "เมื่อเริ่มผ่าน launch.ps1 จะเก็บเซฟไว้ที่ {path} และ VIper จะคัดลอกเข้ามา",
   "app.runtimes.savesOwn": "เก็บเซฟของตัวเอง: {path} VIper จะคัดลอกเข้าโฟลเดอร์เซฟของตน",

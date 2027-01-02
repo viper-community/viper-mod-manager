@@ -327,6 +327,7 @@
   "app.runtimes.none": "ランタイムがまだ見つかりません。「ランタイムを追加…」で追加してください。",
   "app.runtimes.notFound": "この PC では見つかりません",
   "app.runtimes.otherXinput": "隣に別の xinput1_4.dll があります。VIper はそれに触れません",
+  "app.runtimes.proxyConflict": "ゲームは起動しますが、このランタイムでは別の MOD ローダーの xinput1_4.dll が VIper の MOD の読み込みを妨げるため、MOD を使うには別のランタイムを選んでください。",
   "app.runtimes.saves": "セーブ: {path}(VIper のセーブフォルダー、すべてのランタイムで共有)",
   "app.runtimes.savesAlso": "launch.ps1 から起動すると {path} に独自のセーブを持ちます。VIper がコピーします。",
   "app.runtimes.savesOwn": "独自のセーブを使います: {path}。VIper がセーブフォルダーにコピーします。",

@@ -327,6 +327,7 @@
   "app.runtimes.none": "Belum ada runtime yang ditemukan. Tambahkan milik Anda dengan “Tambah runtime…”.",
   "app.runtimes.notFound": "tidak ditemukan di PC ini",
   "app.runtimes.otherXinput": "ada xinput1_4.dll lain di sebelahnya; VIper tidak menyentuhnya",
+  "app.runtimes.proxyConflict": "Game akan dimulai, tetapi xinput1_4.dll milik pemuat mod lain menghalangi pemuatan mod VIper di runtime ini — pilih runtime lain untuk menggunakannya.",
   "app.runtimes.saves": "Simpanan: {path} (folder simpanan VIper, dipakai bersama semua runtime)",
   "app.runtimes.savesAlso": "Jika dijalankan lewat launch.ps1, simpanannya ada di {path}; VIper menyalinnya.",
   "app.runtimes.savesOwn": "Punya simpanan sendiri: {path}. VIper menyalinnya ke folder simpanannya.",

@@ -331,6 +331,7 @@
   "app.runtimes.none": "Ingen kjøremiljø funnet ennå. Legg til ditt med «Legg til et kjøremiljø…».",
   "app.runtimes.notFound": "ikke funnet på denne PC-en",
   "app.runtimes.otherXinput": "det ligger en annen xinput1_4.dll ved siden av; VIper rører den ikke",
+  "app.runtimes.proxyConflict": "Spillet starter, men xinput1_4.dll fra en annen modlaster hindrer dette kjøremiljøet i å laste inn VIper-modder – velg et annet kjøremiljø for å bruke dem.",
   "app.runtimes.saves": "Lagrede spill: {path} (VIpers mappe for lagrede spill, delt av alle runtimer)",
   "app.runtimes.savesAlso": "Startet via launch.ps1 har den egne lagrede spill i {path}; VIper kopierer dem inn.",
   "app.runtimes.savesOwn": "Har egne lagrede spill: {path}. VIper kopierer dem inn i sin mappe.",

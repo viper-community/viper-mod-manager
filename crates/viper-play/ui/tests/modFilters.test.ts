@@ -13,6 +13,8 @@ import {
   modFramework,
   modSourceBucket,
   partitionPendingUpdates,
+  INSTALLED_SORTS,
+  loadSort,
   sortInstalledRows,
   sortStoreMods,
   type FilterableStoreMod,
@@ -216,22 +218,41 @@ test("updates-first sorting and partitioning avoid duplication and restore order
   );
 });
 
-test("sortInstalledRows floats hasUpdate and replacedBy mods without duplication", () => {
-  const rows = [
-    { id: "a_alpha", m: { hasUpdate: false, replacedBy: null } },
-    { id: "b_beta", m: { hasUpdate: true, replacedBy: null } },
-    { id: "c_gamma", m: { hasUpdate: false, replacedBy: { id: "new" } } },
-    { id: "d_delta", m: { hasUpdate: false, replacedBy: null } },
-  ];
-  const sorted = sortInstalledRows(rows);
-  const { updates, rest } = partitionPendingUpdates(sorted, (r) => hasInstalledPendingUpdate(r.m));
-  assert.deepEqual(
-    updates.map((r) => r.id),
-    ["b_beta", "c_gamma"]
-  );
-  assert.deepEqual(
-    rest.map((r) => r.id),
-    ["a_alpha", "d_delta"]
-  );
-  assert.equal(new Set([...updates, ...rest].map((r) => r.id)).size, rows.length);
+const installed = [
+  { m: { name: "a", displayName: "Atlas", enabled: false, size: 50, modifiedAt: 40, hasUpdate: true } },
+  { m: { name: "b", displayName: "beta 10", enabled: true, size: 10, modifiedAt: 20, hasUpdate: true } },
+  { m: { name: "c", displayName: "", enabled: true, size: 30, modifiedAt: 10, hasUpdate: false }, store: { name: "Beta 2" } },
+  { m: { name: "d", displayName: "Delta", enabled: false, size: 1, modifiedAt: 5, hasUpdate: false, replacedBy: { id: "next" } } },
+];
+const names = (rows: typeof installed) => rows.map(({ m }) => m.name).join("");
+
+test("installed mods use visible titles in natural order, independent of updates and replacements", () => {
+  const sorted = sortInstalledRows(installed);
+  assert.equal(names(sorted), "cbad");
+  assert.equal(names(sorted.filter(({ m }) => hasInstalledPendingUpdate(m))), "bad");
+  assert.equal(names(sortInstalledRows(installed, "name", "desc")), "bcda");
+  assert.equal(names(installed), "abcd");
+});
+
+test("size and local date reverse within each enabled group only", () => {
+  assert.equal(names(sortInstalledRows(installed, "size")), "cbad");
+  assert.equal(names(sortInstalledRows(installed, "size", "asc")), "bcda");
+  assert.equal(names(sortInstalledRows(installed, "date")), "bcad");
+  assert.equal(names(sortInstalledRows(installed, "date", "asc")), "cbda");
+  const missing = { m: { ...installed[0].m, name: "x", enabled: true, modifiedAt: null } };
+  for (const dir of ["asc", "desc"] as const) {
+    assert.equal(sortInstalledRows([missing, ...installed], "date", dir)[2], missing);
+  }
+});
+
+test("installed sort restores only supported preferences and survives blocked storage", () => {
+  const read = (by: string, dir: string) => loadSort("installed", INSTALLED_SORTS, "name", () => ({
+    getItem: (key: string) => key === "installed_by" ? by : dir,
+  }));
+  const fallback = { sortBy: "name", sortDir: "asc" };
+  assert.deepEqual(read("downloads", "desc"), fallback);
+  assert.deepEqual(read("unknown", "desc"), fallback);
+  assert.deepEqual(read("size", "invalid"), { sortBy: "size", sortDir: "desc" });
+  assert.deepEqual(read("date", "asc"), { sortBy: "date", sortDir: "asc" });
+  assert.deepEqual(loadSort("installed", INSTALLED_SORTS, "name", () => { throw Error("blocked"); }), fallback);
 });

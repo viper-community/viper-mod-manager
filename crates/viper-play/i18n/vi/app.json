@@ -327,6 +327,7 @@
   "app.runtimes.none": "Chưa tìm thấy runtime nào. Thêm runtime của bạn bằng “Thêm runtime…”.",
   "app.runtimes.notFound": "không tìm thấy trên PC này",
   "app.runtimes.otherXinput": "bên cạnh có một xinput1_4.dll khác; VIper không đụng vào",
+  "app.runtimes.proxyConflict": "Trò chơi sẽ khởi động nhưng tệp xinput1_4.dll của trình tải mod khác sẽ chặn việc tải mod VIper trong môi trường chạy này — hãy chọn môi trường chạy khác để dùng mod.",
   "app.runtimes.saves": "Bản lưu: {path} (thư mục bản lưu của VIper, dùng chung cho mọi runtime)",
   "app.runtimes.savesAlso": "Khi chạy qua launch.ps1, nó giữ bản lưu riêng trong {path}; VIper sao chép chúng.",
   "app.runtimes.savesOwn": "Giữ bản lưu riêng: {path}. VIper sao chép chúng vào thư mục bản lưu của nó.",

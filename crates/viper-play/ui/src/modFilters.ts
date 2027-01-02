@@ -36,6 +36,27 @@ export function defaultSortDir(sortBy: MarketplaceSort): SortDirection {
   return sortBy === "name" ? "asc" : "desc";
 }
 
+export const INSTALLED_SORTS = ["name", "date", "size"] as const;
+export type InstalledSort = (typeof INSTALLED_SORTS)[number];
+
+export function loadSort<K extends MarketplaceSort>(
+  key: string, choices: readonly K[], fallback: K,
+  storage: () => Pick<Storage, "getItem"> = () => window.localStorage
+): { sortBy: K; sortDir: SortDirection } {
+  try {
+    const saved = storage();
+    const raw = saved.getItem(key + "_by");
+    const sortBy = choices.find((choice) => choice === raw);
+    if (sortBy) {
+      const dir = saved.getItem(key + "_dir");
+      return { sortBy, sortDir: isValidSortDirection(dir) ? dir : defaultSortDir(sortBy) };
+    }
+  } catch {
+    // Storage may be disabled.
+  }
+  return { sortBy: fallback, sortDir: defaultSortDir(fallback) };
+}
+
 export interface FilterableAuthor {
   name: string;
 }
@@ -303,6 +324,20 @@ export function modRatingValue(
   return mod.rating;
 }
 
+function compareNames(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
+}
+
+function compareDates(a: number | null, b: number | null, dir: number): number {
+  if (a === null) return b === null ? 0 : 1;
+  if (b === null) return -1;
+  return (a - b) * dir;
+}
+
+function compareSizes(a?: number, b?: number): number {
+  return (Number(a) || 0) - (Number(b) || 0);
+}
+
 export interface SortStoreModsOptions<T> {
   sortBy: MarketplaceSort;
   sortDir?: SortDirection;
@@ -360,16 +395,7 @@ export function sortStoreMods<
       }
 
       if (sortBy === "date") {
-        const ta = parseModTimestamp(a.m);
-        const tb = parseModTimestamp(b.m);
-        if (ta !== null && tb !== null) {
-          const diff = (ta - tb) * dir;
-          if (diff !== 0) return diff;
-          return (dlB - dlA) || (a.i - b.i);
-        }
-        if (ta !== null) return -1;
-        if (tb !== null) return 1;
-        return (dlB - dlA) || (a.i - b.i);
+        return compareDates(parseModTimestamp(a.m), parseModTimestamp(b.m), dir) || (dlB - dlA) || (a.i - b.i);
       }
 
       if (sortBy === "rating") {
@@ -393,18 +419,11 @@ export function sortStoreMods<
       }
 
       if (sortBy === "name") {
-        const cmp = a.m.name.localeCompare(b.m.name, undefined, {
-          sensitivity: "base",
-          numeric: true,
-        });
-        return cmp !== 0 ? cmp * dir : a.i - b.i;
+        return compareNames(a.m.name, b.m.name) * dir || a.i - b.i;
       }
 
       if (sortBy === "size") {
-        const sa = Number(a.m.size) || 0;
-        const sb = Number(b.m.size) || 0;
-        const diff = (sa - sb) * dir;
-        return diff !== 0 ? diff : a.i - b.i;
+        return compareSizes(a.m.size, b.m.size) * dir || a.i - b.i;
       }
 
       if (sortBy === "favorites") {
@@ -434,13 +453,31 @@ export function hasInstalledPendingUpdate(m: Pick<FilterableInstalledMod, "hasUp
   return Boolean(m.hasUpdate || m.replacedBy);
 }
 
-export function sortInstalledRows<T extends { m: Pick<FilterableInstalledMod, "hasUpdate" | "replacedBy"> }>(
-  rows: readonly T[]
+interface InstalledRow {
+  m: { enabled: boolean; displayName: string; name: string; size: number; modifiedAt?: number | null };
+  store?: { name: string };
+}
+
+export function installedTitle({ m, store }: InstalledRow): string {
+  return m.displayName || store?.name || m.name;
+}
+
+export function sortInstalledRows<T extends InstalledRow>(
+  rows: readonly T[], sortBy: InstalledSort = "name", sortDir = defaultSortDir(sortBy)
 ): T[] {
-  return rows
-    .map((row, i) => ({ row, i, upd: hasInstalledPendingUpdate(row.m) ? 0 : 1 }))
-    .sort((a, b) => a.upd - b.upd || a.i - b.i)
-    .map(({ row }) => row);
+  const dir = sortDir === "asc" ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    if (a.m.enabled !== b.m.enabled) return a.m.enabled ? -1 : 1;
+    if (sortBy === "date") {
+      const diff = compareDates(a.m.modifiedAt ?? null, b.m.modifiedAt ?? null, dir);
+      if (diff) return diff;
+    }
+    if (sortBy === "size") {
+      const diff = compareSizes(a.m.size, b.m.size);
+      if (diff) return diff * dir;
+    }
+    return compareNames(installedTitle(a), installedTitle(b)) * (sortBy === "name" ? dir : 1);
+  });
 }
 
 export function partitionPendingUpdates<T>(

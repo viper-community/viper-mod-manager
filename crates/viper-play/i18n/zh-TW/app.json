@@ -327,6 +327,7 @@
   "app.runtimes.none": "尚未找到執行環境。請透過「新增執行環境…」新增你的執行環境。",
   "app.runtimes.notFound": "在此電腦上找不到",
   "app.runtimes.otherXinput": "旁邊已有另一個 xinput1_4.dll；VIper 不會動它",
+  "app.runtimes.proxyConflict": "遊戲會啟動，但其他模組載入器的 xinput1_4.dll 會阻止此執行環境載入 VIper 模組，請選擇其他執行環境來使用這些模組。",
   "app.runtimes.saves": "存檔:{path}(VIper 的存檔資料夾,所有執行環境共用)",
   "app.runtimes.savesAlso": "透過 launch.ps1 啟動時,存檔保存在 {path};VIper 會複製過來。",
   "app.runtimes.savesOwn": "使用自己的存檔:{path}。VIper 會把它們複製到自己的存檔資料夾。",

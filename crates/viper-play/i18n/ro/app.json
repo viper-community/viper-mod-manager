@@ -335,6 +335,7 @@
   "app.runtimes.none": "Niciun mediu de rulare găsit încă. Adaugă-l pe al tău cu „Adaugă un mediu de rulare…”.",
   "app.runtimes.notFound": "negăsit pe acest PC",
   "app.runtimes.otherXinput": "lângă el e alt xinput1_4.dll; VIper nu îl atinge",
+  "app.runtimes.proxyConflict": "Jocul va porni, dar fișierul xinput1_4.dll al altui încărcător de moduri va bloca încărcarea modurilor VIper în acest mediu de rulare — alege alt mediu pentru a le folosi.",
   "app.runtimes.saves": "Salvări: {path} (folderul de salvări VIper, comun pentru toate runtime-urile)",
   "app.runtimes.savesAlso": "Pornit prin launch.ps1, își păstrează salvările în {path}; VIper le copiază.",
   "app.runtimes.savesOwn": "Își păstrează propriile salvări: {path}. VIper le copiază în folderul său de salvări.",

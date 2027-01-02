@@ -347,6 +347,7 @@
   "app.runtimes.none": "لم يُعثر على بيئة تشغيل بعد. أضف بيئتك عبر «إضافة بيئة تشغيل…».",
   "app.runtimes.notFound": "غير موجودة على هذا الحاسوب",
   "app.runtimes.otherXinput": "يوجد بجانبها ملف xinput1_4.dll آخر؛ لا يلمسه VIper",
+  "app.runtimes.proxyConflict": "ستبدأ اللعبة، لكن ملف xinput1_4.dll التابع لمحمّل تعديلات آخر سيمنع تحميل تعديلات VIper مع بيئة التشغيل هذه — اختر بيئة تشغيل أخرى لاستخدامها.",
   "app.runtimes.saves": "الحفظ: {path} (مجلد الحفظ في VIper، مشترك بين كل بيئات التشغيل)",
   "app.runtimes.savesAlso": "عند تشغيله عبر launch.ps1 يحتفظ بملفات الحفظ في {path}؛ ينسخها VIper.",
   "app.runtimes.savesOwn": "يحتفظ بملفات حفظ خاصة به: {path}. ينسخها VIper إلى مجلد الحفظ الخاص به.",

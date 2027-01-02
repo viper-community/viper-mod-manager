@@ -335,6 +335,7 @@
   "app.runtimes.none": "Zatím nebylo nalezeno žádné prostředí. Přidejte své tlačítkem „Přidat prostředí…“.",
   "app.runtimes.notFound": "na tomto PC nenalezeno",
   "app.runtimes.otherXinput": "vedle je jiný xinput1_4.dll; VIper na něj nesahá",
+  "app.runtimes.proxyConflict": "Hra se spustí, ale soubor xinput1_4.dll jiného načítače modů v tomto běhovém prostředí zabrání načtení modů VIper – pro jejich použití zvolte jiné prostředí.",
   "app.runtimes.saves": "Uložené hry: {path} (složka uložených her VIperu, společná pro všechny runtimy)",
   "app.runtimes.savesAlso": "Spuštěný přes launch.ps1 má vlastní uložené hry v {path}; VIper je kopíruje.",
   "app.runtimes.savesOwn": "Má vlastní uložené hry: {path}. VIper je kopíruje do své složky uložených her.",

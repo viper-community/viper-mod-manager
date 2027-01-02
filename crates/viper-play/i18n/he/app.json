@@ -335,6 +335,7 @@
   "app.runtimes.none": "עדיין לא נמצאה סביבת הרצה. הוסף את שלך עם „הוספת סביבת הרצה…”.",
   "app.runtimes.notFound": "לא נמצאה במחשב הזה",
   "app.runtimes.otherXinput": "לידה יש קובץ xinput1_4.dll אחר; VIper לא נוגע בו",
+  "app.runtimes.proxyConflict": "המשחק יתחיל, אבל הקובץ xinput1_4.dll של טוען מודים אחר ימנע את טעינת המודים של VIper בסביבת ההרצה הזו — כדי להשתמש בהם יש לבחור סביבת הרצה אחרת.",
   "app.runtimes.saves": "שמירות: {path} (תיקיית השמירות של VIper, משותפת לכל סביבות ההרצה)",
   "app.runtimes.savesAlso": "כשמופעל דרך launch.ps1 הוא שומר שמירות משלו ב-{path}; VIper מעתיק אותן.",
   "app.runtimes.savesOwn": "שומר שמירות משלו: {path}. VIper מעתיק אותן לתיקיית השמירות שלו.",

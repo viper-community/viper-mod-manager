@@ -807,6 +807,7 @@ fn apply_channels(mods: &mut [UiStoreMod], prefs: &viper_patch::rollback::Prefs)
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct UiInstalledMod {
+    modified_at: Option<u64>,
     name: String,
     display_name: String,
     file: String,
@@ -905,6 +906,10 @@ static VISE_RELEASES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// The name VIper's VISE runtime is listed under in My Mods.
 const VISE_RUNTIME_NAME: &str = "vise:runtime";
 
+fn modified_millis(time: Option<std::time::SystemTime>) -> Option<u64> {
+    Some(time?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64)
+}
+
 /// VIper's VISE runtime as a My Mods entry (when it is installed): its version, VISE releases to
 /// switch to, and auto-update like any mod.
 fn vise_runtime_entry(game_dir: &Path) -> Option<UiInstalledMod> {
@@ -913,11 +918,13 @@ fn vise_runtime_entry(game_dir: &Path) -> Option<UiInstalledMod> {
     let latest = releases.first().cloned();
     let pinned = viper_patch::rollback::pinned(game_dir, viper_patch::vise::PIN_KEY).map(|p| p.version);
     let has_update = pinned.is_none() && latest.as_deref().is_some_and(|l| viper_patch::vise::is_newer_version(&installed, l));
+    let metadata = std::fs::metadata(viper_patch::vise::root_dir(game_dir).join(viper_patch::vise::CORE_DLL)).ok();
     Some(UiInstalledMod {
         name: VISE_RUNTIME_NAME.into(),
         display_name: "VISE (VI Script Extender)".into(),
         file: viper_patch::vise::CORE_DLL.into(),
-        size: std::fs::metadata(viper_patch::vise::root_dir(game_dir).join(viper_patch::vise::CORE_DLL)).map_or(0, |m| m.len()),
+        size: metadata.as_ref().map_or(0, |m| m.len()),
+        modified_at: modified_millis(metadata.and_then(|m| m.modified().ok())),
         enabled: viper_patch::vise::Settings::load(game_dir).enabled,
         store_id: None,
         store_version: Some(installed.clone()),
@@ -1011,6 +1018,7 @@ struct UiState<'a> {
     custom_launch_args: &'a str,
     share_saves: bool,
     your_runtimes: &'a [viper_patch::loader::RuntimeView],
+    proxy_conflict_id: Option<&'a str>,
     running: Option<&'a viper_patch::loader::StatusFile>,
     launched_by_viper: bool,
     /// The game this launcher shows, which the player started without `viper.exe` (`attach`).
@@ -1395,6 +1403,7 @@ struct Shared {
     custom_launch_args: String,
     share_saves: bool,
     your_runtimes: Vec<viper_patch::loader::RuntimeView>,
+    proxy_conflict_id: Option<String>,
     saves_import: Option<crate::saves::ImportReport>,
     running: Option<viper_patch::loader::StatusFile>,
     active_saves_path: Option<String>,
@@ -1518,6 +1527,7 @@ impl Shared {
             custom_launch_args: String::new(),
             share_saves: true,
             your_runtimes: Vec::new(),
+            proxy_conflict_id: None,
             saves_import: None,
             running: None,
             active_saves_path: crate::saves::shared_saves_dir().map(|p| p.display().to_string()),
@@ -1623,6 +1633,7 @@ impl Shared {
         self.custom_launch_args = old.custom_launch_args;
         self.share_saves = old.share_saves;
         self.your_runtimes = old.your_runtimes;
+        self.proxy_conflict_id = old.proxy_conflict_id;
         self.running = old.running;
         self.active_saves_path = old.active_saves_path;
         self.detected_saves = old.detected_saves;
@@ -2146,7 +2157,8 @@ fn scan_installed_mods(game_dir: &Path, store_mods: &[UiStoreMod]) -> Vec<UiInst
             .or_else(|| dll_name.strip_suffix(".DLL"))
             .unwrap_or(&dll_name)
             .to_string();
-        let size = entry.metadata().map_or(0, |m| m.len());
+        let metadata = entry.metadata().ok();
+        let size = metadata.as_ref().map_or(0, |m| m.len());
         let dll_bytes = std::fs::read(&path).ok();
         let native = dll_bytes.as_deref().is_some_and(viper_patch::mods::is_native_dll);
         let buttons = if native {
@@ -2261,6 +2273,7 @@ fn scan_installed_mods(game_dir: &Path, store_mods: &[UiStoreMod]) -> Vec<UiInst
             name: stem,
             display_name,
             file: dll_name,
+            modified_at: modified_millis(metadata.and_then(|m| m.modified().ok())),
             size,
             enabled,
             store_id,
@@ -2320,6 +2333,7 @@ fn scan_installed_mods(game_dir: &Path, store_mods: &[UiStoreMod]) -> Vec<UiInst
             display_name,
             file: vm.file,
             size: vm.size,
+            modified_at: modified_millis(vm.modified),
             enabled: vm.enabled,
             store_id,
             store_version: installed_version,
@@ -4029,7 +4043,7 @@ fn log_runtime_diag(list: &[viper_patch::loader::RuntimeView]) {
             viper_patch::loader::Route::ModsFolder => "mods-folder",
         };
         let note = r.note.as_deref().unwrap_or("-");
-        if note == "other-xinput" {
+        if r.has_proxy_conflict() {
             has_proxy_conflict = true;
         }
         parts.push(format!(
@@ -4998,6 +5012,7 @@ fn build_ui_script(s: &Shared) -> Option<String> {
         custom_launch_args: &s.custom_launch_args,
         share_saves: s.share_saves,
         your_runtimes: &s.your_runtimes,
+        proxy_conflict_id: s.proxy_conflict_id.as_deref(),
         running: s.running.as_ref(),
         launched_by_viper: s.program_dir.is_some() && crate::attach::ATTACHED.load(Ordering::Acquire) == 0,
         attached_pid: Some(crate::attach::ATTACHED.load(Ordering::Acquire)).filter(|&p| p != 0),
@@ -6442,6 +6457,7 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                     Some(other) => Some(other.to_string()),
                 };
                 s.selected_runtime = normalized.clone();
+                refresh_proxy_conflict(&mut s);
                 refresh_saves_in_state(&mut s);
                 let rec = s
                     .runtime_recommendation
@@ -6502,10 +6518,14 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                             s.runtimes = viper_patch::update::saved_runtimes(&dir);
                             s.runtime_versions = detect_runtime_versions(&s.runtimes);
                             s.selected_runtime = Some(entry.id);
+                            refresh_proxy_conflict(&mut s);
                             refresh_saves_in_state(&mut s);
                             s.toast = Some(tr!("native.runtime.added", name = entry.name));
                         }
                         redraw_state();
+                        // Include the new path immediately instead of waiting for the next 30s scan.
+                        let h = hwnd as isize;
+                        std::thread::spawn(move || post_runtimes(h as HWND, true));
                     }
                     Err(e) => {
                         {
@@ -6528,6 +6548,7 @@ fn handle_ipc(hwnd: HWND, body: &str) {
                             s.runtime_versions = detect_runtime_versions(&s.runtimes);
                             if s.selected_runtime.as_deref() == Some(id.as_str()) {
                                 s.selected_runtime = None;
+                                refresh_proxy_conflict(&mut s);
                             }
                             refresh_saves_in_state(&mut s);
                             s.toast = Some(tr!("native.runtime.removed", name = removed.name));
@@ -7950,6 +7971,7 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                     s.program_dir = Some(dir);
                     s.selected_runtime = selected;
                     s.runtimes = saved;
+                    refresh_proxy_conflict(&mut s);
                     refresh_saves_in_state(&mut s);
                 }
                 Msg::RuntimeReleasesLoaded(rt, releases) => {
@@ -8003,6 +8025,7 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                     if let Some(l) = list {
                         log_runtime_diag(&l);
                         s.your_runtimes = l;
+                        refresh_proxy_conflict(&mut s);
                     }
                     // Only supervise an externally launched game when this desktop launcher is
                     // idle; `--overlay`, `Play`, and `--attach` already own their own
@@ -8791,7 +8814,19 @@ pub fn attach_console() {
     unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
 }
 
+// Recompute on selection and diagnostics changes, never on progress redraws.
+fn refresh_proxy_conflict(s: &mut Shared) {
+    s.proxy_conflict_id = resolve_active_exe(s, false).and_then(|exe| {
+        s.your_runtimes.iter().find(|r| r.proxy_conflict_for(&exe)).map(|r| r.id.clone())
+    });
+}
+
 fn resolve_active_shader_exe(s: &Shared) -> Option<PathBuf> {
+    resolve_active_exe(s, true)
+}
+
+// Only shader jobs need to read and classify custom executables. The UI matches known paths.
+fn resolve_active_exe(s: &Shared, for_shaders: bool) -> Option<PathBuf> {
     let rec = s
         .runtime_recommendation
         .as_ref()
@@ -8807,6 +8842,9 @@ fn resolve_active_shader_exe(s: &Shared) -> Option<PathBuf> {
                 RuntimeKind::Custom { command } => {
                     let p = viper_patch::loader::leading_command_exe(command)?;
                     let p = viper_patch::loader::runtime_beside_launcher(&p).unwrap_or(p);
+                    if !for_shaders {
+                        return Some(p);
+                    }
                     if !p.is_file() {
                         return None;
                     }

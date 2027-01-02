@@ -331,6 +331,7 @@
   "app.runtimes.none": "Nog geen runtime gevonden. Voeg de jouwe toe met ‘Runtime toevoegen…’.",
   "app.runtimes.notFound": "niet gevonden op deze pc",
   "app.runtimes.otherXinput": "er staat een andere xinput1_4.dll naast; VIper laat die met rust",
+  "app.runtimes.proxyConflict": "Het spel start, maar xinput1_4.dll van een andere modlader blokkeert het laden van VIper-mods met deze runtime – kies een andere runtime om ze te gebruiken.",
   "app.runtimes.saves": "Opslagen: {path} (de opslagmap van VIper, gedeeld door alle runtimes)",
   "app.runtimes.savesAlso": "Gestart via launch.ps1 houdt hij eigen opslagen bij in {path}; VIper kopieert ze.",
   "app.runtimes.savesOwn": "Houdt eigen opslagen bij: {path}. VIper kopieert ze naar zijn opslagmap.",

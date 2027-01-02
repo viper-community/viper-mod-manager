@@ -331,6 +331,7 @@
   "app.runtimes.none": "Ingen runtime fundet endnu. Tilføj din med “Tilføj en runtime…”.",
   "app.runtimes.notFound": "ikke fundet på denne pc",
   "app.runtimes.otherXinput": "der ligger en anden xinput1_4.dll ved siden af; VIper rører den ikke",
+  "app.runtimes.proxyConflict": "Spillet starter, men xinput1_4.dll fra en anden modloader forhindrer denne runtime i at indlæse VIper-mods – vælg en anden runtime for at bruge dem.",
   "app.runtimes.saves": "Gemte spil: {path} (VIpers mappe til gemte spil, delt af alle runtimes)",
   "app.runtimes.savesAlso": "Startet via launch.ps1 har den sine egne gemte spil i {path}; VIper kopierer dem over.",
   "app.runtimes.savesOwn": "Har sine egne gemte spil: {path}. VIper kopierer dem over i sin mappe.",

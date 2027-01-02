@@ -331,6 +331,7 @@
   "app.runtimes.none": "Még nem található futtatókörnyezet. Add hozzá a sajátodat a „Futtatókörnyezet hozzáadása…” gombbal.",
   "app.runtimes.notFound": "nem található ezen a gépen",
   "app.runtimes.otherXinput": "mellette egy másik xinput1_4.dll van; a VIper nem nyúl hozzá",
+  "app.runtimes.proxyConflict": "A játék elindul, de egy másik modbetöltő xinput1_4.dll fájlja miatt a VIper-modok nem töltődnek be ebben a futtatókörnyezetben – használatukhoz válassz másikat.",
   "app.runtimes.saves": "Mentések: {path} (a VIper mentésmappája, minden runtime közös mappája)",
   "app.runtimes.savesAlso": "A launch.ps1-gyel indítva saját mentései a(z) {path} mappában vannak; a VIper átmásolja őket.",
   "app.runtimes.savesOwn": "Saját mentései vannak: {path}. A VIper átmásolja őket a mentésmappájába.",

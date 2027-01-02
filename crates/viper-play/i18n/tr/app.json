@@ -331,6 +331,7 @@
   "app.runtimes.none": "Henüz çalışma ortamı bulunamadı. Kendinizinkini “Çalışma ortamı ekle…” ile ekleyin.",
   "app.runtimes.notFound": "bu bilgisayarda bulunamadı",
   "app.runtimes.otherXinput": "yanında başka bir xinput1_4.dll var; VIper ona dokunmaz",
+  "app.runtimes.proxyConflict": "Oyun başlayacak ancak başka bir mod yükleyicisinin xinput1_4.dll dosyası bu çalışma ortamında VIper modlarının yüklenmesini engelleyecek — modları kullanmak için başka bir çalışma ortamı seçin.",
   "app.runtimes.saves": "Kayıtlar: {path} (VIper'ın kayıt klasörü, tüm runtime'lar için ortak)",
   "app.runtimes.savesAlso": "launch.ps1 ile başlatıldığında kendi kayıtlarını {path} içinde tutar; VIper onları kopyalar.",
   "app.runtimes.savesOwn": "Kendi kayıtlarını tutar: {path}. VIper onları kendi kayıt klasörüne kopyalar.",

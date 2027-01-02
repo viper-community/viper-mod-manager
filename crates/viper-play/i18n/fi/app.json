@@ -331,6 +331,7 @@
   "app.runtimes.none": "Ajoympäristöä ei ole vielä löydetty. Lisää omasi kohdasta ”Lisää ajoympäristö…”.",
   "app.runtimes.notFound": "ei löytynyt tästä tietokoneesta",
   "app.runtimes.otherXinput": "vieressä on toinen xinput1_4.dll; VIper ei koske siihen",
+  "app.runtimes.proxyConflict": "Peli käynnistyy, mutta toisen modilataajan xinput1_4.dll estää VIper-modien lataamisen tässä ajoympäristössä – valitse toinen ajoympäristö, jos haluat käyttää niitä.",
   "app.runtimes.saves": "Tallennukset: {path} (VIperin tallennuskansio, yhteinen kaikille runtimeille)",
   "app.runtimes.savesAlso": "launch.ps1:n kautta käynnistettynä se pitää omat tallennuksensa kansiossa {path}; VIper kopioi ne.",
   "app.runtimes.savesOwn": "Pitää omat tallennuksensa: {path}. VIper kopioi ne tallennuskansioonsa.",

@@ -331,6 +331,7 @@
   "app.runtimes.none": "Ingen körmiljö hittad än. Lägg till din med ”Lägg till en körmiljö…”.",
   "app.runtimes.notFound": "hittades inte på den här datorn",
   "app.runtimes.otherXinput": "en annan xinput1_4.dll ligger bredvid; VIper rör den inte",
+  "app.runtimes.proxyConflict": "Spelet startar, men xinput1_4.dll från en annan moddladdare hindrar VIper-moddar från att laddas i den här körmiljön – välj en annan körmiljö för att använda dem.",
   "app.runtimes.saves": "Sparningar: {path} (VIpers mapp för sparningar, delad av alla runtimes)",
   "app.runtimes.savesAlso": "Startad via launch.ps1 har den egna sparningar i {path}; VIper kopierar dem.",
   "app.runtimes.savesOwn": "Har egna sparningar: {path}. VIper kopierar dem till sin mapp.",

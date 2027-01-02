@@ -331,6 +331,7 @@
   "app.runtimes.none": "Aún no se ha encontrado ningún runtime. Añade el tuyo con «Añadir un runtime…».",
   "app.runtimes.notFound": "no encontrado en este PC",
   "app.runtimes.otherXinput": "hay otro xinput1_4.dll junto a él; VIper no lo toca",
+  "app.runtimes.proxyConflict": "El juego se iniciará, pero el archivo xinput1_4.dll de otro cargador de mods impedirá que se carguen los mods de VIper en este runtime — elige otro runtime para usarlos.",
   "app.runtimes.saves": "Partidas: {path} (la carpeta de partidas de VIper, compartida por todos los runtimes)",
   "app.runtimes.savesAlso": "Iniciado con launch.ps1, guarda sus propias partidas en {path}; VIper las copia.",
   "app.runtimes.savesOwn": "Guarda sus propias partidas: {path}. VIper las copia a su carpeta de partidas.",

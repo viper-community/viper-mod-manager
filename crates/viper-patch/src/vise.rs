@@ -334,6 +334,8 @@ pub struct ScannedViseMod {
     pub version: Option<String>,
     pub sha256: String,
     pub size: u64,
+    /// Newest local write across all files in this mod, including parked files.
+    pub modified: Option<std::time::SystemTime>,
     pub path: PathBuf,
     pub bundled: bool,
 }
@@ -1728,6 +1730,7 @@ pub fn scan_mods(home: &Path) -> Vec<ScannedViseMod> {
     for (id, entry) in &state.installed {
         let mut present = false;
         let mut size = 0u64;
+        let mut modified = None;
         let mut first_path = vise_root.join(&entry.file);
         for rel in &entry.files {
             claimed.insert(rel.to_ascii_lowercase());
@@ -1742,6 +1745,7 @@ pub fn scan_mods(home: &Path) -> Vec<ScannedViseMod> {
                 }
                 present = true;
                 size = size.saturating_add(m.len());
+                modified = modified.max(m.modified().ok());
             }
         }
         if present {
@@ -1753,6 +1757,7 @@ pub fn scan_mods(home: &Path) -> Vec<ScannedViseMod> {
                 version: Some(entry.version.clone()),
                 sha256: entry.sha256.clone(),
                 size,
+                modified,
                 path: first_path,
                 bundled: false,
             });
@@ -1791,6 +1796,7 @@ pub fn scan_mods(home: &Path) -> Vec<ScannedViseMod> {
                     version: None,
                     sha256: sha256_hex(&bytes),
                     size: bytes.len() as u64,
+                    modified: e.metadata().and_then(|m| m.modified()).ok(),
                     path: p,
                     bundled: false,
                 });
@@ -2444,6 +2450,12 @@ mod tests {
         assert!(vr.join("scripts/.disabled/cool.luau").is_file());
         assert!(!vr.join("mods/stream/car.zdr").exists());
         assert!(vr.join(".disabled-vfs/cool-pack/mods/stream/car.zdr").is_file());
+
+        let parked = vr.join("scripts/.disabled/cool.luau");
+        let newest = std::time::SystemTime::now() + std::time::Duration::from_secs(60);
+        std::fs::File::options().write(true).open(&parked).unwrap().set_modified(newest).unwrap();
+        let pack = scan_mods(home).into_iter().find(|m| m.file == "cool-pack.zip").unwrap();
+        assert_eq!(pack.modified, Some(parked.metadata().unwrap().modified().unwrap()));
 
         set_mod_enabled(home, "cool-pack", true, &[]).unwrap();
         assert!(vr.join("mods/stream/car.zdr").is_file());

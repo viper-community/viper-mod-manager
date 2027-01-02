@@ -2369,6 +2369,18 @@ body {
   margin-bottom: 16px;
 }
 
+.installed-search-row .marketplace-sort-wrap {
+  max-width: 100%;
+}
+
+.installed-search-row .marketplace-sort-select {
+  min-width: 0;
+}
+
+.installed-search-row .marketplace-sort-dir-btn {
+  flex-shrink: 0;
+}
+
 .installed-search-count {
   flex-shrink: 0;
   font-size: 12.5px;

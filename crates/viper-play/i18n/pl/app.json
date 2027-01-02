@@ -339,6 +339,7 @@
   "app.runtimes.none": "Nie znaleziono jeszcze żadnego środowiska. Dodaj swoje przyciskiem „Dodaj środowisko…”.",
   "app.runtimes.notFound": "nie znaleziono na tym PC",
   "app.runtimes.otherXinput": "obok jest inny xinput1_4.dll; VIper go nie rusza",
+  "app.runtimes.proxyConflict": "Gra się uruchomi, ale plik xinput1_4.dll innego programu do ładowania modów uniemożliwi wczytanie modów VIper w tym środowisku — wybierz inne środowisko uruchomieniowe, aby ich użyć.",
   "app.runtimes.saves": "Zapisy: {path} (folder zapisów VIper, wspólny dla wszystkich runtime'ów)",
   "app.runtimes.savesAlso": "Uruchomiony przez launch.ps1 ma własne zapisy w {path}; VIper je kopiuje.",
   "app.runtimes.savesOwn": "Ma własne zapisy: {path}. VIper kopiuje je do swojego folderu zapisów.",

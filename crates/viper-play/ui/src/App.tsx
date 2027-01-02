@@ -22,6 +22,7 @@ import {
   type RatingReminderItem,
 } from "./ModFeedback";
 import { KeyBindings, keyboardEventToChord, parseKeysSection } from "./KeyBindings";
+import { ModSortControls, useModSort } from "./ModSort";
 import { Profiles } from "./Profiles";
 import { Changelog } from "./Changelog";
 import { GameFinder } from "./GameFinder";
@@ -29,14 +30,14 @@ import { GAME_LANGUAGES, LANGUAGES, byCode, gameLanguageFor, getLanguage, resolv
 import {
   countModSources,
   countModStatuses,
-  defaultSortDir,
+  INSTALLED_SORTS,
+  VALID_MARKETPLACE_SORTS,
+  installedTitle,
   hasInstalledModSettingsUi,
   hasInstalledPendingUpdate,
   hasStoreModSettingsUi,
   isModUpdateAvailable,
   isOfficialViperMod,
-  isValidMarketplaceSort,
-  isValidSortDirection,
   matchesModSource,
   matchesModStatus,
   partitionPendingUpdates,
@@ -164,6 +165,7 @@ export interface ModReplacement {
 }
 
 export interface InstalledModItem {
+  modifiedAt?: number | null;
   name: string;
   displayName: string;
   file: string;
@@ -521,6 +523,7 @@ export interface LauncherState {
   customLaunchArgs?: string;
   shareSaves?: boolean;
   yourRuntimes?: YourRuntime[];
+  proxyConflictId?: string | null;
   running?: RuntimeStatus | null;
   launchedByViper?: boolean;
   /** The game this launcher shows, which the player started without viper.exe. */
@@ -1921,44 +1924,9 @@ export default function App() {
   const [sourceFilter, setSourceFilter] = useState<ModSourceFilter>("all");
   const [statusFilter, setStatusFilter] = useState<MarketplaceStatusFilter>("all");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const initialSort = useMemo(() => {
-    try {
-      if (typeof window === "undefined" || !window.localStorage) {
-        return { sortBy: "default" as MarketplaceSort, sortDir: "desc" as SortDirection };
-      }
-      const rawBy = window.localStorage.getItem("viper_marketplace_sort_by");
-      const sortBy: MarketplaceSort = isValidMarketplaceSort(rawBy) ? rawBy : "default";
-      const rawDir = window.localStorage.getItem("viper_marketplace_sort_dir");
-      const sortDir: SortDirection = isValidSortDirection(rawDir) ? rawDir : defaultSortDir(sortBy);
-      return { sortBy, sortDir };
-    } catch {
-      return { sortBy: "default" as MarketplaceSort, sortDir: "desc" as SortDirection };
-    }
-  }, []);
-  const [sortBy, setSortBy] = useState<MarketplaceSort>(initialSort.sortBy);
-  const [sortDir, setSortDir] = useState<SortDirection>(initialSort.sortDir);
-  const persistSort = (nextBy: MarketplaceSort, nextDir: SortDirection) => {
-    try {
-      if (typeof window === "undefined" || !window.localStorage) return;
-      window.localStorage.setItem("viper_marketplace_sort_by", nextBy);
-      window.localStorage.setItem("viper_marketplace_sort_dir", nextDir);
-    } catch {
-      // Ignore storage quota / privacy mode errors.
-    }
-  };
-  const handleSortByChange = (next: MarketplaceSort) => {
-    const nextDir = defaultSortDir(next);
-    setSortBy(next);
-    setSortDir(nextDir);
-    persistSort(next, nextDir);
-  };
-  const toggleSortDir = () => {
-    setSortDir((prev) => {
-      const next: SortDirection = prev === "desc" ? "asc" : "desc";
-      persistSort(sortBy, next);
-      return next;
-    });
-  };
+  const marketplaceSort = useModSort("viper_marketplace_sort", VALID_MARKETPLACE_SORTS, "default");
+  const { sortBy, sortDir } = marketplaceSort;
+  const installedSort = useModSort("viper_installed_sort", INSTALLED_SORTS, "name");
   const [favoriteMods, setFavoriteMods] = useState<Set<string>>(() => loadFavoriteMods());
   const toggleFavoriteMod = (id: string) => {
     setFavoriteMods((prev) => {
@@ -3011,7 +2979,7 @@ export default function App() {
       return;
     }
     const id = value === "__builtin__" || value === "__auto__" || value === "auto" ? null : value;
-    setState((s) => ({ ...s, selectedRuntime: id }));
+    setState((s) => ({ ...s, selectedRuntime: id, proxyConflictId: null }));
     if (isNative) {
       send({ type: "select_runtime", id });
     }
@@ -3672,8 +3640,8 @@ export default function App() {
             ...(store ? storeModSearchFields(store, retiredNames) : []),
           ])
         );
-    return sortInstalledRows(matched);
-  }, [installedRows, installedSearch, retiredNames]);
+    return sortInstalledRows(matched, installedSort.sortBy, installedSort.sortDir);
+  }, [installedRows, installedSearch, retiredNames, installedSort.sortBy, installedSort.sortDir]);
 
   const storeModHasPendingUpdate = useCallback(
     (m: StoreModItem) => {
@@ -3753,8 +3721,8 @@ export default function App() {
     [filteredStore, storeModHasPendingUpdate]
   );
 
-  const partitionedInstalled = useMemo(
-    () => partitionPendingUpdates(filteredInstalled, ({ m }) => hasInstalledPendingUpdate(m)),
+  const installedUpdates = useMemo(
+    () => filteredInstalled.filter(({ m }) => hasInstalledPendingUpdate(m)),
     [filteredInstalled]
   );
 
@@ -4969,6 +4937,11 @@ export default function App() {
                     </svg>
                   </button>
                 </div>
+                {state.proxyConflictId && (
+                  <div className="external-vise-banner" role="alert">
+                    {t("app.runtimes.proxyConflict")}
+                  </div>
+                )}
                 {runtimeRec?.hint && (
                   <div className="runtime-detect-hint">{runtimeRec.hint}</div>
                 )}
@@ -5181,7 +5154,7 @@ export default function App() {
                         <span className="your-runtime-status" title={r.place}>
                           {!r.found
                             ? t("app.runtimes.notFound")
-                            : r.note === "other-xinput"
+                            : !r.installed && r.note === "other-xinput" && r.id !== state.proxyConflictId
                               ? t("app.runtimes.otherXinput")
                               : r.note === "find-folder"
                                 ? t("app.runtimes.findFolderFor", { runtime: r.name })
@@ -5530,47 +5503,7 @@ export default function App() {
                     </button>
                   )}
                 </div>
-                <div className="marketplace-sort-wrap">
-                  <label className="sr-only" htmlFor="marketplace-sort-select">
-                    {t("app.marketplace.sort.label")}
-                  </label>
-                  <select
-                    id="marketplace-sort-select"
-                    className="marketplace-sort-select"
-                    aria-label={t("app.marketplace.sort.label")}
-                    value={sortBy}
-                    onChange={(e) => handleSortByChange(e.target.value as MarketplaceSort)}
-                  >
-                    <option value="default">{t("app.marketplace.sort.featured")}</option>
-                    <option value="downloads">{t("app.marketplace.sort.downloads")}</option>
-                    <option value="date">{t("app.marketplace.sort.date")}</option>
-                    <option value="rating">{t("app.marketplace.sort.rating")}</option>
-                    <option value="name">{t("app.marketplace.sort.name")}</option>
-                    <option value="size">{t("app.marketplace.sort.size")}</option>
-                    <option value="favorites">{t("app.marketplace.sort.favorites")}</option>
-                    <option value="installed">{t("app.marketplace.sort.installed")}</option>
-                  </select>
-                  <button
-                    type="button"
-                    className={`marketplace-sort-dir-btn ${sortDir}`}
-                    onClick={toggleSortDir}
-                    aria-label={
-                      sortDir === "desc"
-                        ? t("app.marketplace.sort.dir.desc")
-                        : t("app.marketplace.sort.dir.asc")
-                    }
-                    title={
-                      sortDir === "desc"
-                        ? t("app.marketplace.sort.dir.desc")
-                        : t("app.marketplace.sort.dir.asc")
-                    }
-                    aria-pressed={sortDir === "asc"}
-                  >
-                    <span className="marketplace-sort-dir-icon" aria-hidden="true">
-                      {sortDir === "desc" ? "↓" : "↑"}
-                    </span>
-                  </button>
-                </div>
+                <ModSortControls id="marketplace-sort-select" {...marketplaceSort} />
               </div>
 
               <div className="marketplace-filter-row">
@@ -6947,6 +6880,7 @@ export default function App() {
                         </button>
                       )}
                     </div>
+                    <ModSortControls id="installed-sort-select" {...installedSort} />
                     {installedSearch.trim() && (
                       <span className="installed-search-count" aria-live="polite">
                         {t("app.installed.search.count", { shown: filteredInstalled.length, count: installedRows.length })}
@@ -6962,7 +6896,7 @@ export default function App() {
                     </div>
                   ) : (() => {
                     const renderInstalledCard = ({ m, store: storeMatch }: { m: InstalledModItem; store: StoreModItem | undefined }) => {
-                      const title = m.displayName || storeMatch?.name || m.name;
+                      const title = installedTitle({ m, store: storeMatch });
                       const thumbUrl = m.thumbnailUrl || storeMatch?.thumbnailUrl;
                       const versionLabel = m.storeVersion ? `v${m.storeVersion}` : "Local";
                       const favId = m.storeId || storeMatch?.id || null;
@@ -7131,10 +7065,9 @@ export default function App() {
                       );
                     };
 
-                    if (partitionedInstalled.updates.length > 0) {
-                      const canUpgradeAll = partitionedInstalled.updates.some(({ m }) => m.hasUpdate);
-                      return (
-                        <div className="mod-updates-layout">
+                    return (
+                      <div className="mod-updates-layout">
+                        {installedUpdates.length > 0 && (
                           <section className="mod-updates-section" aria-label={t("app.marketplace.status.updates")}>
                             <div className="mod-updates-section-head">
                               <div className="mod-updates-section-title">
@@ -7142,9 +7075,9 @@ export default function App() {
                                   <span className="mod-status-icon" aria-hidden="true">↑</span>
                                   {t("app.marketplace.status.updates")}
                                 </span>
-                                <span className="mod-updates-section-count">({partitionedInstalled.updates.length})</span>
+                                <span className="mod-updates-section-count">({installedUpdates.length})</span>
                               </div>
-                              {canUpgradeAll && (
+                              {installedUpdates.some(({ m }) => m.hasUpdate) && (
                                 <button
                                   type="button"
                                   className={`btn-play btn-xs ${!state.gameDir ? "btn-needs-game" : ""}`}
@@ -7156,25 +7089,11 @@ export default function App() {
                                 </button>
                               )}
                             </div>
-                            <div className="mod-hcard-grid">
-                              {partitionedInstalled.updates.map(renderInstalledCard)}
-                            </div>
                           </section>
-                          {partitionedInstalled.rest.length > 0 && (
-                            <>
-                              <div className="mod-updates-section-divider" aria-hidden="true" />
-                              <div className="mod-hcard-grid">
-                                {partitionedInstalled.rest.map(renderInstalledCard)}
-                              </div>
-                            </>
-                          )}
+                        )}
+                        <div className="mod-hcard-grid">
+                          {filteredInstalled.map(renderInstalledCard)}
                         </div>
-                      );
-                    }
-
-                    return (
-                      <div className="mod-hcard-grid">
-                        {filteredInstalled.map(renderInstalledCard)}
                       </div>
                     );
                   })()}
